@@ -16,7 +16,7 @@ import { Header } from "@/components/layout/header";
 import { MarketplaceImage } from "@/components/shared/marketplace-image";
 import { useAuth } from "@/hooks/use-auth";
 import { authenticatedFetch } from "@/lib/auth-token";
-import { safeImageUrl } from "@/lib/api";
+import { API_BASE_URL, safeImageUrl } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -152,6 +152,7 @@ export function Dashboard({ section }: { section: string[] }) {
       { href: "/dashboard/applications", title: "Seller applications", icon: <Users size={17} /> },
       { href: "/dashboard/moderation", title: "Listing moderation", icon: <PackageCheck size={17} /> },
       { href: "/dashboard/orders", title: "Orders", icon: <ClipboardList size={17} /> },
+      { href: "/dashboard/reviews", title: "Review moderation", icon: <Star size={17} /> },
       { href: "/dashboard/categories", title: "Categories", icon: <FolderTree size={17} /> },
       { href: "/dashboard/analytics", title: "Analytics", icon: <ChartNoAxesCombined size={17} /> },
       { href: "/dashboard/profile", title: "Profile", icon: <BadgeCheck size={17} /> },
@@ -193,6 +194,7 @@ export function Dashboard({ section }: { section: string[] }) {
           : currentSection === "orders" ? "/admin/orders?page=1&limit=50"
             : currentSection === "applications" ? "/admin/seller-applications"
               : currentSection === "moderation" ? "/admin/products?status=pending&page=1&limit=50"
+                : currentSection === "reviews" ? "/admin/reviews?status=pending&page=1&limit=50"
                 : currentSection === "categories" ? "/admin/categories"
                   : ""
       : role === "seller"
@@ -275,7 +277,8 @@ export function Dashboard({ section }: { section: string[] }) {
   }
   const restricted = (role !== "admin" && ["applications", "moderation", "categories", "users"].includes(currentSection))
     || (role === "buyer" && ["listings", "analytics"].includes(currentSection))
-    || (role === "seller" && ["reviews", "settings", "application"].includes(currentSection));
+    || (role === "seller" && ["reviews", "settings", "application"].includes(currentSection))
+  ;
   if (restricted) return <><Header /><main className="dashboard-page"><div className="dashboard-frame"><DashboardDenied reason="Your authenticated account does not have permission to view this dashboard section." /></div></main><Footer /></>;
 
   const activeHref = navigation.find((item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`)))?.href;
@@ -326,6 +329,7 @@ function DashboardContent({ role, section, detailId, resource, actionError, act,
   if (section === "users" && role === "admin") return <EmptyState title="User management is not supported" description="The backend exposes user counts and analytics, but no user-list or account-management endpoints." />;
   if (section === "applications" && role === "admin") return <AdminApplications rows={rows} act={act} refresh={refresh} actionError={actionError} />;
   if (section === "moderation" && role === "admin") return <AdminListings rows={rows} act={act} refresh={refresh} actionError={actionError} />;
+  if (section === "reviews" && role === "admin") return <AdminReviews rows={rows} act={act} refresh={refresh} actionError={actionError} />;
   if (section === "categories" && role === "admin") return <AdminCategories rows={rows} act={act} refresh={refresh} actionError={actionError} />;
   if (section === "orders") {
     if (detailId) return role === "buyer" || role === "admin"
@@ -337,7 +341,7 @@ function DashboardContent({ role, section, detailId, resource, actionError, act,
   }
   if (section === "reviews" && role === "buyer") {
     const data = isRow(resource.data) ? resource.data : {};
-    return <BuyerReviews rows={listData(data.reviews)} orders={listData(data.orders)} act={act} actionError={actionError} />;
+    return <BuyerReviews rows={listData(data.reviews)} orders={listData(data.orders)} act={act} actionError={actionError} refresh={refresh} />;
   }
   if (section === "analytics") return <AnalyticsView role={role} data={resource.data} />;
   if (role === "admin") return <AdminOverview data={resource.data} />;
@@ -408,6 +412,51 @@ function SellerOrders({ rows, act, actionError }: { rows: Row[]; act: (path: str
   return <><SectionHeading title="Received orders" description="Only orders for your authenticated seller account are returned. The server enforces each status transition." />{actionError ? <p className="dashboard-inline-error" role="alert">{actionError}</p> : null}<DataTable headers={["Order", "Product", "Quantity", "Total", "Payment", "Status", "Action"]} empty={<EmptyState title="No received orders" description="Seller orders will appear when buyers place orders for your listings." />}>{rows.map((order, index) => { const id = getId(order); const next = nextStatus[String(order.status)]; const snapshot = isRow(order.listingSnapshot) ? order.listingSnapshot : {}; return <tr key={id || index}><td className="dashboard-mono">{id ? id.slice(-8).toUpperCase() : "—"}<small>{dateLabel(order.createdAt)}</small></td><td>{text(snapshot.title, "Listing")}</td><td>{number(order.quantity) ?? "—"}</td><td>{money(order.totalPrice)}</td><td><StatusBadge value={order.paymentStatus} /></td><td><StatusBadge value={order.status} /></td><td>{id && next ? <button className="dashboard-small-button" onClick={() => void act(`/seller/orders/${id}/status`, "PATCH", { status: next })} type="button">Mark {human(next).toLowerCase()}</button> : "—"}</td></tr>; })}</DataTable></>;
 }
 
+type ListingImage = { url: string; isLocal?: boolean; file?: File; progress?: number; error?: string };
+const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_PRODUCT_IMAGES = 12;
+const PRODUCT_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function listingImages(row: Row | null): ListingImage[] {
+  if (!row) return [];
+  const raw = Array.isArray(row.images) ? row.images : typeof row.image === "string" && row.image ? [row.image] : [];
+  return raw.filter((value): value is string => typeof value === "string" && value.trim().length > 0).map((url) => ({ url }));
+}
+
+function validateProductFiles(files: File[], existingCount: number): string {
+  if (existingCount + files.length > MAX_PRODUCT_IMAGES) return `You can keep up to ${MAX_PRODUCT_IMAGES} images per listing.`;
+  for (const file of files) {
+    if (!PRODUCT_IMAGE_TYPES.has(file.type)) return `"${file.name}" is not supported. Use JPEG, PNG, or WebP.`;
+    if (file.size > MAX_PRODUCT_IMAGE_BYTES) return `"${file.name}" is larger than 5 MB.`;
+  }
+  return "";
+}
+
+async function uploadProductImageFiles(listingId: string, files: File[], onProgress: (index: number, progress: number) => void): Promise<string[]> {
+  const token = await (await import("@/lib/auth-token")).getAuthToken();
+  return await new Promise((resolve, reject) => {
+    const form = new FormData();
+    files.forEach((file) => form.append("images", file));
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/products/${encodeURIComponent(listingId)}/images`);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        const percent = Math.round((event.loaded / event.total) * 100);
+        files.forEach((_, index) => onProgress(index, percent));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Could not reach the image upload service."));
+    xhr.onload = () => {
+      let payload: { data?: { images?: string[] }; message?: string } | undefined;
+      try { payload = JSON.parse(xhr.responseText) as { data?: { images?: string[] }; message?: string }; } catch { payload = undefined; }
+      if (xhr.status < 200 || xhr.status >= 300) { reject(new Error(payload?.message || "The images could not be uploaded.")); return; }
+      resolve(Array.isArray(payload?.data?.images) ? payload.data.images : []);
+    };
+    xhr.send(form);
+  });
+}
+
 function SellerListingSection() {
   const [listings, setListings] = useState<Row[]>([]);
   const [filter, setFilter] = useState("all");
@@ -418,8 +467,15 @@ function SellerListingSection() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [revision, setRevision] = useState(0);
+  const [selectedImages, setSelectedImages] = useState<ListingImage[]>([]);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [imageMessage, setImageMessage] = useState("");
+  const [dragActive, setDragActive] = useState(false);
+
   useEffect(() => {
     let active = true;
+    setBusy(true);
     const query = new URLSearchParams({ page: String(page), limit: "12" });
     if (filter !== "all") query.set("status", filter);
     void request(`/products/seller/mine?${query}`).then((payload) => {
@@ -433,61 +489,144 @@ function SellerListingSection() {
     return () => { active = false; };
   }, [filter, page, revision]);
 
+  function resetImageSelection() {
+    setSelectedImages((current) => {
+      current.forEach((image) => { if (image.isLocal && image.url.startsWith("blob:")) URL.revokeObjectURL(image.url); });
+      return [];
+    });
+    setImageError(""); setImageMessage(""); setDragActive(false);
+  }
+  function startEditing(listing: Row) { resetImageSelection(); setEditing(listing); setError(""); setMessage(""); }
+  function stopEditing() { resetImageSelection(); setEditing(null); }
+  function addSelectedFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
+    if (!files.length) return;
+    const existingCount = listingImages(editing).length + selectedImages.filter((image) => image.isLocal).length;
+    const validation = validateProductFiles(files, existingCount);
+    if (validation) { setImageError(validation); return; }
+    setImageError(""); setImageMessage("");
+    setSelectedImages((current) => [...current, ...files.map((file) => ({ url: URL.createObjectURL(file), isLocal: true, file, progress: 0 }))]);
+  }
+  function removeSelectedImage(index: number) {
+    setSelectedImages((current) => {
+      const image = current[index];
+      if (image?.isLocal && image.url.startsWith("blob:")) URL.revokeObjectURL(image.url);
+      return current.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }
+  async function refreshEditingListing(listingId: string) {
+    const payload = await request(`/products/seller/mine?page=1&limit=50`);
+    const next = rowArray({ loading: false, data: payload.data }).find((item) => getId(item) === listingId);
+    if (next) setEditing(next);
+    setRevision((value) => value + 1);
+  }
+  async function uploadSelectedImages(listingId: string) {
+    const files = selectedImages.flatMap((image) => image.file ? [image.file] : []);
+    if (!files.length) return [] as string[];
+    const validation = validateProductFiles(files, listingImages(editing).length);
+    if (validation) throw new Error(validation);
+    setImageBusy(true); setImageError(""); setImageMessage("");
+    setSelectedImages((current) => current.map((image) => image.isLocal ? { ...image, progress: 0, error: undefined } : image));
+    try {
+      const uploaded = await uploadProductImageFiles(listingId, files, (index, progress) => {
+        setSelectedImages((current) => { let localIndex = -1; return current.map((image) => { if (!image.isLocal) return image; localIndex += 1; return localIndex === index ? { ...image, progress } : image; }); });
+      });
+      setSelectedImages((current) => { current.forEach((image) => { if (image.isLocal && image.url.startsWith("blob:")) URL.revokeObjectURL(image.url); }); return []; });
+      return uploaded;
+    } finally { setImageBusy(false); }
+  }
+  async function handleUploadToListing() {
+    const listingId = getId(editing ?? {});
+    if (!listingId) { setImageError("Save the listing first, then upload images."); return; }
+    try {
+      const uploaded = await uploadSelectedImages(listingId);
+      if (uploaded.length) { setImageMessage(`Uploaded ${uploaded.length} image${uploaded.length === 1 ? "" : "s"}. The listing was resubmitted for administrator approval.`); await refreshEditingListing(listingId); }
+    } catch (caught) { setImageError(caught instanceof Error ? caught.message : "Could not upload images."); }
+  }
+  async function removeExistingImage(imageUrl: string) {
+    const listingId = getId(editing ?? {});
+    if (!listingId) return;
+    if (!window.confirm("Remove this image from the listing? The listing will be resubmitted for administrator approval.")) return;
+    setImageBusy(true); setImageError(""); setImageMessage("");
+    try {
+      const response = await authenticatedFetch(`/products/${encodeURIComponent(listingId)}/images`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageUrl }) });
+      const payload = await response.json().catch(() => undefined) as { message?: string } | undefined;
+      if (!response.ok) throw new Error(payload?.message || "Could not remove the image.");
+      setImageMessage(payload?.message || "Listing image removed. The listing was resubmitted for administrator approval.");
+      await refreshEditingListing(listingId);
+    } catch (caught) { setImageError(caught instanceof Error ? caught.message : "Could not remove the image."); } finally { setImageBusy(false); }
+  }
   async function saveListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const price = Number(form.get("price"));
     const quantity = Number(form.get("quantity"));
-    if (!Number.isFinite(price) || price <= 0 || !Number.isInteger(quantity) || quantity < 1) {
-      setError("Enter a positive price and whole-number quantity.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setMessage("");
+    if (!Number.isFinite(price) || price <= 0 || !Number.isInteger(quantity) || quantity < 1) { setError("Enter a positive price and whole-number quantity."); return; }
+    const pendingFiles = selectedImages.flatMap((image) => image.file ? [image.file] : []);
+    const fileValidation = validateProductFiles(pendingFiles, listingImages(editing).length);
+    if (fileValidation) { setError(fileValidation); return; }
+    setBusy(true); setError(""); setMessage(""); setImageError(""); setImageMessage("");
     try {
+      const imageUrl = String(form.get("image") ?? "").trim();
       const payload = await request(editing ? `/products/${getId(editing)}` : "/products", {
-        method: editing ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: String(form.get("title") ?? "").trim(),
-          description: String(form.get("description") ?? "").trim(),
-          price,
-          category: String(form.get("category") ?? "").trim(),
-          condition: String(form.get("condition") ?? "").trim(),
-          location: String(form.get("location") ?? "").trim(),
-          quantity,
-          ...(String(form.get("image") ?? "").trim() ? { image: String(form.get("image")).trim() } : {}),
-        }),
+        method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: String(form.get("title") ?? "").trim(), description: String(form.get("description") ?? "").trim(), price, category: String(form.get("category") ?? "").trim(), condition: String(form.get("condition") ?? "").trim(), location: String(form.get("location") ?? "").trim(), quantity, ...(imageUrl ? { image: imageUrl } : {}) }),
       });
-      setMessage(payload.message || "Listing submitted for administrator approval.");
-      formElement.reset();
-      setEditing(null);
-      setRevision((value) => value + 1);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not create listing.");
-    } finally {
-      setBusy(false);
-    }
+      const savedId = objectId((payload.data as Row | undefined)?._id) || objectId((payload.data as Row | undefined)?.id) || getId(editing ?? {});
+      let uploadNote = "";
+      if (pendingFiles.length && savedId) {
+        try {
+          const uploaded = await uploadProductImageFiles(savedId, pendingFiles, (index, progress) => {
+            setSelectedImages((current) => { let localIndex = -1; return current.map((image) => { if (!image.isLocal) return image; localIndex += 1; return localIndex === index ? { ...image, progress } : image; }); });
+          });
+          if (uploaded.length) {
+            uploadNote = ` Uploaded ${uploaded.length} image${uploaded.length === 1 ? "" : "s"}.`;
+            setSelectedImages((current) => { current.forEach((image) => { if (image.isLocal && image.url.startsWith("blob:")) URL.revokeObjectURL(image.url); }); return []; });
+          }
+        } catch (uploadCaught) {
+          const uploadMessage = uploadCaught instanceof Error ? uploadCaught.message : "Could not upload images.";
+          setMessage(`${payload.message || "Listing saved."} The listing was saved, but image upload failed.`);
+          setImageError(uploadMessage);
+          await refreshEditingListing(savedId);
+          setBusy(false);
+          return;
+        }
+      }
+      setMessage(`${payload.message || "Listing submitted for administrator approval."}${uploadNote}`);
+      formElement.reset(); setEditing(null); resetImageSelection(); setRevision((value) => value + 1);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save listing."); } finally { setBusy(false); }
   }
-  return <><SectionHeading title="My listings" description="Manage listings owned by your authenticated seller account. Content edits are resubmitted for administrator approval." />{error ? <p className="dashboard-inline-error" role="alert">{error}</p> : null}{message ? <p className="dashboard-success" role="status">{message}</p> : null}<div className="dashboard-listing-toolbar"><label>Status filter<select onChange={(event) => { setFilter(event.target.value); setPage(1); }} value={filter}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label><span>{busy ? "Loading listings…" : `${listings.length} listings on this page`}</span></div><div className="dashboard-seller-listings">{listings.map((listing) => { const id = getId(listing); return <article className="dashboard-panel dashboard-seller-listing" key={id}><MarketplaceImage alt={text(listing.title, "Listing")} className="dashboard-listing-image" src={safeImageUrl(listing.image)} /><div className="dashboard-seller-listing-copy"><div className="dashboard-review-heading"><h3>{text(listing.title, "Untitled listing")}</h3><StatusBadge value={listing.approvalStatus || listing.listingStatus || listing.status} /></div><p>{text(listing.description, "No description")}</p><strong>{money(listing.price, typeof listing.currency === "string" ? listing.currency : "USD")}</strong><small>Quantity {number(listing.quantity) ?? "—"} · {text(listing.category, "Uncategorised")}</small>{text(listing.rejectionReason) ? <p className="dashboard-inline-error">Reason: {text(listing.rejectionReason)}</p> : null}<div className="dashboard-action-group"><button className="dashboard-small-button" onClick={() => setEditing(listing)} type="button">Edit</button><button className="dashboard-small-button dashboard-small-danger" onClick={() => { if (window.confirm("Delete this listing? Listings with non-cancelled order history cannot be deleted.")) void request(`/products/${id}`, { method: "DELETE" }).then(() => { setMessage("Listing deleted."); setRevision((v) => v + 1); }).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not delete listing.")); }} type="button">Delete</button></div></div></article>; })}</div><div className="dashboard-pagination"><button className="dashboard-small-button" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)} type="button">Previous</button><span>Page {page} of {totalPages}</span><button className="dashboard-small-button" disabled={page >= totalPages || busy} onClick={() => setPage((value) => value + 1)} type="button">Next</button></div><form className="dashboard-application-form dashboard-listing-form" onSubmit={(event) => void saveListing(event)}><h3>{editing ? "Edit listing" : "Create a listing"}</h3><label>Title<input defaultValue={text(editing?.title, "")} key={`${getId(editing ?? {})}-title`} maxLength={180} name="title" required /></label><label>Description<textarea defaultValue={text(editing?.description, "")} key={`${getId(editing ?? {})}-description`} maxLength={5000} name="description" required rows={4} /></label><div className="dashboard-inline-form"><label>Price<input defaultValue={number(editing?.price) ?? undefined} key={`${getId(editing ?? {})}-price`} min="0.01" name="price" required step="0.01" type="number" /></label><label>Quantity<input defaultValue={number(editing?.quantity) ?? undefined} key={`${getId(editing ?? {})}-quantity`} min="0" name="quantity" required step="1" type="number" /></label></div><div className="dashboard-inline-form"><label>Category<input defaultValue={text(editing?.category, "")} key={`${getId(editing ?? {})}-category`} maxLength={120} name="category" required /></label><label>Condition<input defaultValue={text(editing?.condition, "")} key={`${getId(editing ?? {})}-condition`} maxLength={80} name="condition" required /></label><label>Location<input defaultValue={text(editing?.location, "")} key={`${getId(editing ?? {})}-location`} maxLength={120} name="location" required /></label></div><label>Product image URL<input defaultValue={text(editing?.image, "")} key={`${getId(editing ?? {})}-image`} maxLength={2048} name="image" placeholder="https://…" type="url" /></label><p className="dashboard-footnote">Seller identity, inventory reservation, and moderation status are controlled by the server. Image file upload is unavailable until a storage provider is configured.</p><div className="dashboard-action-group"><button className="dashboard-button" disabled={busy} type="submit">{busy ? "Saving…" : editing ? "Save changes" : "Submit for approval"}</button>{editing ? <button className="dashboard-button dashboard-button-subtle" onClick={() => setEditing(null)} type="button">Cancel edit</button> : null}</div></form></>;
-}
 
-function BuyerReviews({ rows, orders, act, actionError }: { rows: Row[]; orders: Row[]; act: (path: string, method: "POST" | "PATCH" | "DELETE", body?: Row) => Promise<void>; actionError: string }) {
+  const currentImages = listingImages(editing);
+  return <><SectionHeading title="My listings" description="Manage listings owned by your authenticated seller account. Content edits and image changes are resubmitted for administrator approval." />{error ? <p className="dashboard-inline-error" role="alert">{error}</p> : null}{message ? <p className="dashboard-success" role="status">{message}</p> : null}<div className="dashboard-listing-toolbar"><label>Status filter<select onChange={(event) => { setFilter(event.target.value); setPage(1); }} value={filter}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label><span>{busy ? "Loading listings…" : `${listings.length} listings on this page`}</span></div><div className="dashboard-seller-listings">{listings.map((listing) => { const id = getId(listing); const imageCount = listingImages(listing).length; return <article className="dashboard-panel dashboard-seller-listing" key={id}><MarketplaceImage alt={text(listing.title, "Listing")} className="dashboard-listing-image" src={safeImageUrl(listing.image)} /><div className="dashboard-seller-listing-copy"><div className="dashboard-review-heading"><h3>{text(listing.title, "Untitled listing")}</h3><StatusBadge value={listing.approvalStatus || listing.listingStatus || listing.status} /></div><p>{text(listing.description, "No description")}</p><strong>{money(listing.price, typeof listing.currency === "string" ? listing.currency : "USD")}</strong><small>Quantity {number(listing.quantity) ?? "—"} · {text(listing.category, "Uncategorised")} · {imageCount} image{imageCount === 1 ? "" : "s"}</small>{text(listing.rejectionReason) ? <p className="dashboard-inline-error">Reason: {text(listing.rejectionReason)}</p> : null}<div className="dashboard-action-group"><button className="dashboard-small-button" onClick={() => startEditing(listing)} type="button">Edit</button><button className="dashboard-small-button dashboard-small-danger" onClick={() => { if (window.confirm("Delete this listing? Listings with non-cancelled order history cannot be deleted.")) void request(`/products/${id}`, { method: "DELETE" }).then(() => { setMessage("Listing deleted."); setRevision((v) => v + 1); }).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not delete listing.")); }} type="button">Delete</button></div></div></article>; })}</div><div className="dashboard-pagination"><button className="dashboard-small-button" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)} type="button">Previous</button><span>Page {page} of {totalPages}</span><button className="dashboard-small-button" disabled={page >= totalPages || busy} onClick={() => setPage((value) => value + 1)} type="button">Next</button></div><form className="dashboard-application-form dashboard-listing-form" onSubmit={(event) => void saveListing(event)}><h3>{editing ? "Edit listing" : "Create a listing"}</h3><label>Title<input defaultValue={text(editing?.title, "")} key={`${getId(editing ?? {})}-title`} maxLength={180} name="title" required /></label><label>Description<textarea defaultValue={text(editing?.description, "")} key={`${getId(editing ?? {})}-description`} maxLength={5000} name="description" required rows={4} /></label><div className="dashboard-inline-form"><label>Price<input defaultValue={number(editing?.price) ?? undefined} key={`${getId(editing ?? {})}-price`} min="0.01" name="price" required step="0.01" type="number" /></label><label>Quantity<input defaultValue={number(editing?.quantity) ?? undefined} key={`${getId(editing ?? {})}-quantity`} min="0" name="quantity" required step="1" type="number" /></label></div><div className="dashboard-inline-form"><label>Category<input defaultValue={text(editing?.category, "")} key={`${getId(editing ?? {})}-category`} maxLength={120} name="category" required /></label><label>Condition<input defaultValue={text(editing?.condition, "")} key={`${getId(editing ?? {})}-condition`} maxLength={80} name="condition" required /></label><label>Location<input defaultValue={text(editing?.location, "")} key={`${getId(editing ?? {})}-location`} maxLength={120} name="location" required /></label></div><label>Fallback image URL (optional)<input defaultValue={text(editing?.image, "")} key={`${getId(editing ?? {})}-image`} maxLength={2048} name="image" placeholder="https://…" type="url" /></label><div className="dashboard-image-manager"><div className="dashboard-image-manager-heading"><div><h4>Product images</h4><p>Upload JPEG, PNG, or WebP images up to 5 MB each. You can store up to 12 images per listing.</p></div>{editing ? <span className="dashboard-footnote">Editing: {text(editing.title, "listing")}</span> : <span className="dashboard-footnote">New listing</span>}</div>{imageError ? <p className="dashboard-inline-error" role="alert">{imageError}</p> : null}{imageMessage ? <p className="dashboard-success" role="status">{imageMessage}</p> : null}{editing ? <div className="dashboard-image-block"><p className="dashboard-image-block-title">Current images</p>{currentImages.length ? <div className="dashboard-image-grid">{currentImages.map((image) => <figure className="dashboard-image-card" key={image.url}><img alt="Current listing image" className="dashboard-image-thumb" src={safeImageUrl(image.url) || image.url} /><figcaption><span className="dashboard-image-name" title={image.url}>Stored image</span><button className="dashboard-small-button dashboard-small-danger" disabled={imageBusy} onClick={() => void removeExistingImage(image.url)} type="button">Remove</button></figcaption></figure>)}</div> : <p className="dashboard-footnote">No images uploaded yet. Use the uploader below to add product photos.</p>}</div> : <p className="dashboard-footnote">You can select images now and they will be uploaded after the listing is created.</p>}<label className={`dashboard-dropzone${dragActive ? " is-active" : ""}`} onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={(event) => { event.preventDefault(); if (event.currentTarget === event.target) setDragActive(false); }} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); addSelectedFiles(event.dataTransfer.files); }}><input accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { if (event.target.files) addSelectedFiles(event.target.files); event.target.value = ""; }} type="file" /><strong>Drag and drop images here, or click to select</strong><span>JPEG, PNG, WebP · max 5 MB each · up to 12 total</span></label>{selectedImages.length ? <div className="dashboard-image-block"><p className="dashboard-image-block-title">Selected images</p><div className="dashboard-image-grid">{selectedImages.map((image, index) => <figure className="dashboard-image-card" key={`${image.url}-${index}`}><img alt={image.file?.name || "Selected listing image"} className="dashboard-image-thumb" src={image.url} /><figcaption><span className="dashboard-image-name" title={image.file?.name}>{image.file?.name || "Selected image"}</span>{typeof image.progress === "number" && imageBusy ? <div className="dashboard-upload-progress" aria-label="Upload progress"><span style={{ width: `${image.progress}%` }} /></div> : null}<button className="dashboard-small-button" disabled={imageBusy} onClick={() => removeSelectedImage(index)} type="button">Remove</button></figcaption></figure>)}</div>{editing ? <button className="dashboard-button dashboard-button-subtle" disabled={imageBusy || !selectedImages.some((image) => image.isLocal)} onClick={() => void handleUploadToListing()} type="button">{imageBusy ? "Uploading images…" : "Upload selected images"}</button> : <p className="dashboard-footnote">Selected images will upload automatically after the listing is saved.</p>}</div> : <p className="dashboard-footnote">No new images selected.</p>}</div><p className="dashboard-footnote">Seller identity and moderation status are controlled by the server. Image uploads/removals use the authenticated listing image endpoints and may return the listing to pending approval.</p><div className="dashboard-action-group"><button className="dashboard-button" disabled={busy || imageBusy} type="submit">{busy ? "Saving…" : editing ? "Save changes" : "Submit for approval"}</button>{editing ? <button className="dashboard-button dashboard-button-subtle" onClick={stopEditing} type="button">Cancel edit</button> : null}</div></form></>;
+}
+function BuyerReviews({ rows, orders, act, actionError, refresh }: { rows: Row[]; orders: Row[]; act: (path: string, method: "POST" | "PATCH" | "DELETE", body?: Row) => Promise<void>; actionError: string; refresh: () => void }) {
   const [formOrder, setFormOrder] = useState("");
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [rating, setRating] = useState(5);
   const reviewedOrders = new Set(rows.map((review) => objectId(review.orderId)).filter(Boolean));
   const eligible = orders.filter((order) => order.status === "delivered" && order.paymentStatus === "paid" && objectId(order.id) && !reviewedOrders.has(objectId(order.id)));
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
-    await act("/reviews", "POST", { orderId: formOrder, rating: Number(form.get("rating")), text: String(form.get("text") ?? "").trim() });
-    setBusy(false);
-    setFormOrder("");
+    setMessage("");
+    setError("");
+    try {
+      const payload = await request("/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: formOrder, rating, text: String(form.get("text") ?? "").trim() }) });
+      setMessage(payload.message || "Review submitted for administrator moderation.");
+      setFormOrder("");
+      refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not submit review.");
+    } finally {
+      setBusy(false);
+    }
   }
-  return <><SectionHeading title="My reviews" description="Eligibility follows the backend rule: your order must be delivered and paid, with one review per order." />{actionError ? <p className="dashboard-inline-error" role="alert">{actionError}</p> : null}{eligible.length ? <form className="dashboard-inline-form dashboard-review-form" onSubmit={(event) => void submit(event)}><label>Eligible purchase<select onChange={(event) => setFormOrder(event.target.value)} required value={formOrder}><option value="">Choose an order</option>{eligible.map((order) => { const id = objectId(order.id); const snapshot = isRow(order.listingSnapshot) ? order.listingSnapshot : {}; return <option key={id} value={id}>{text(snapshot.title, "Purchased listing")} · {id.slice(-8)}</option>; })}</select></label><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review<textarea maxLength={2000} minLength={3} name="text" required rows={3} /></label><button className="dashboard-button" disabled={busy || !formOrder} type="submit">{busy ? "Submitting…" : "Submit review"}</button></form> : null}{rows.length ? <div className="dashboard-review-list">{rows.map((review, index) => <BuyerReviewCard key={getId(review) || index} review={review} act={act} />)}</div> : eligible.length ? null : <EmptyState title="No reviews yet" description="Reviews can be submitted after an order is delivered and paid. Your submitted reviews will be listed here." />}</>;
+  return <><SectionHeading title="My reviews" description="Eligibility follows the backend rule: your order must be delivered and paid, with one review per order." />{actionError ? <p className="dashboard-inline-error" role="alert">{actionError}</p> : null}{error ? <p className="dashboard-inline-error" role="alert">{error}</p> : null}{message ? <p className="dashboard-success" role="status">{message}</p> : null}{eligible.length ? <form className="dashboard-inline-form dashboard-review-form" onSubmit={(event) => void submit(event)}><label>Eligible purchase<select onChange={(event) => setFormOrder(event.target.value)} required value={formOrder}><option value="">Choose an order</option>{eligible.map((order) => { const id = objectId(order.id); const snapshot = isRow(order.listingSnapshot) ? order.listingSnapshot : {}; return <option key={id} value={id}>{text(snapshot.title, "Purchased listing")} · {id.slice(-8)}</option>; })}</select></label><fieldset className="dashboard-rating-picker"><legend>Rating: {rating} out of 5</legend>{[1, 2, 3, 4, 5].map((value) => <button aria-label={`Rate ${value} out of 5 stars`} aria-pressed={rating === value} className={value <= rating ? "is-selected" : ""} key={value} onClick={() => setRating(value)} type="button">★</button>)}</fieldset><label>Review<textarea maxLength={2000} minLength={3} name="text" required rows={3} /></label><button className="dashboard-button" disabled={busy || !formOrder} type="submit">{busy ? "Submitting…" : "Submit review"}</button></form> : null}{rows.length ? <div className="dashboard-review-list">{rows.map((review, index) => <BuyerReviewCard key={getId(review) || index} review={review} act={act} />)}</div> : eligible.length ? null : <EmptyState title="No reviews yet" description="No eligible purchase is available yet. After an order is delivered and paid, you can share your experience here." />}</>;
 }
 
 function BuyerReviewCard({ review, act }: { review: Row; act: (path: string, method: "POST" | "PATCH" | "DELETE", body?: Row) => Promise<void> }) {
@@ -500,6 +639,10 @@ function BuyerReviewCard({ review, act }: { review: Row; act: (path: string, met
     setEditing(false);
   }
   return <article className="dashboard-panel"><div className="dashboard-review-heading"><div><strong>{number(review.rating) ?? "—"} / 5</strong><span className="dashboard-review-stars" aria-label={`${number(review.rating) ?? 0} out of 5 stars`}>{"★".repeat(number(review.rating) ?? 0)}</span></div><StatusBadge value={review.status} /></div>{editing ? <form className="dashboard-review-edit" onSubmit={(event) => void save(event)}><label>Rating<select defaultValue={String(number(review.rating) ?? 5)} name="rating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review<textarea defaultValue={text(review.text, "")} maxLength={2000} minLength={3} name="text" required rows={3} /></label><button className="dashboard-small-button" type="submit">Save review</button><button className="dashboard-small-button dashboard-button-subtle" onClick={() => setEditing(false)} type="button">Cancel</button></form> : <><p>{text(review.text, "No review text")}</p><small>Product {objectId(review.productId) || "—"} · {dateLabel(review.createdAt)}</small></>}{id ? <div className="dashboard-action-group">{!editing ? <button className="dashboard-small-button" onClick={() => setEditing(true)} type="button">Edit review</button> : null}<button className="dashboard-small-button dashboard-small-danger" onClick={() => { if (window.confirm("Delete this review?")) void act(`/reviews/${id}`, "DELETE"); }} type="button">Delete review</button></div> : null}</article>;
+}
+
+function AdminReviews({ rows, act, refresh, actionError }: { rows: Row[]; act: (path: string, method: "POST" | "PATCH" | "DELETE", body?: Row) => Promise<void>; refresh: () => void; actionError: string }) {
+  return <><SectionHeading title="Review moderation" description="Only reviews returned by the authenticated administrator endpoint are shown. Buyer contact details are not requested or rendered." />{actionError ? <p className="dashboard-inline-error" role="alert">{actionError}</p> : null}<DataTable headers={["Review", "Rating", "Product", "Submitted", "Status", "Actions"]} empty={<EmptyState title="No reviews to moderate" description="No reviews match the current moderation queue." />}>{rows.map((review, index) => { const id = getId(review); return <tr key={id || index}><td>{text(review.text, "No review text")}</td><td>{number(review.rating) ?? "—"} / 5</td><td className="dashboard-mono">{objectId(review.productId) || "—"}</td><td>{dateLabel(review.createdAt)}</td><td><StatusBadge value={review.status} /></td><td className="dashboard-action-group">{id ? <><button className="dashboard-small-button" disabled={review.status === "approved"} onClick={() => void act(`/admin/reviews/${id}/status`, "PATCH", { status: "approved" })} type="button">Approve</button><button className="dashboard-small-button dashboard-small-danger" disabled={review.status === "rejected"} onClick={() => void act(`/admin/reviews/${id}/status`, "PATCH", { status: "rejected" })} type="button">Reject</button><button className="dashboard-small-button" disabled={review.status === "hidden"} onClick={() => void act(`/admin/reviews/${id}/status`, "PATCH", { status: "hidden" })} type="button">Hide</button></> : "—"}</td></tr>; })}</DataTable><button className="dashboard-button dashboard-button-subtle" onClick={refresh} type="button">Refresh reviews</button></>;
 }
 
 function AnalyticsView({ role, data }: { role: DashboardRole; data: unknown }) {

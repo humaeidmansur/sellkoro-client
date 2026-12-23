@@ -6233,3 +6233,27 @@ select {
     transition: none;
   }
 }
+
+.product-reviews { margin-top: 2rem; padding: clamp(1rem,3vw,1.6rem); border: 1px solid var(--sk-border); border-radius: 1rem; background: var(--sk-cream); }
+.product-reviews-header { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; align-items:flex-start; }
+.product-reviews-header h2 { margin:.25rem 0 0; font-family: var(--font-display); color: var(--sk-charcoal); }
+.product-rating-summary, .product-rating-distribution span, .product-rating-distribution small, .product-review-card time { color: var(--sk-muted); }
+.product-rating-summary { display:flex; align-items:center; gap:.6rem; }
+.public-review-stars { color:#d6a63b; display:inline-flex; gap:.15rem; }
+.product-rating-distribution { margin:1rem 0; display:grid; gap:.45rem; max-width:420px; }
+.product-rating-distribution div { display:grid; grid-template-columns:52px 1fr 24px; gap:.6rem; align-items:center; font-size:.78rem; }
+.product-rating-track { height:8px; background:var(--sk-ivory); border-radius:999px; overflow:hidden; border:1px solid var(--sk-border); }
+.product-rating-track span { display:block; height:100%; background:#d6a63b; }
+.product-review-list, .product-reviews-loading { display:grid; gap:.8rem; }
+.product-review-card { padding:1rem; border:1px solid var(--sk-border); border-radius:.8rem; background:var(--sk-ivory); }
+.product-review-card div { display:flex; justify-content:space-between; gap:.8rem; align-items:center; margin-bottom:.5rem; flex-wrap:wrap; }
+.product-review-card p { margin:0; color:var(--sk-charcoal); line-height:1.65; }
+.verified-purchase-badge { display:inline-flex; margin-top:.7rem; padding:.2rem .55rem; border-radius:999px; background:#e8f2ea; color:#1f5c43; font-size:.7rem; font-weight:700; }
+.product-reviews-empty { color:var(--sk-muted); margin:1rem 0 0; }
+.dashboard-rating-picker { margin:.8rem 0; border:0; padding:0; }
+.dashboard-rating-picker legend { margin-bottom:.35rem; color:var(--sk-muted); font-size:.8rem; font-weight:700; }
+.dashboard-rating-picker button { border:0; background:transparent; font-size:1.8rem; color:#c7c9c2; cursor:pointer; padding:0 .15rem; }
+.dashboard-rating-picker button.is-selected { color:#d6a63b; }
+:root[data-theme="sellkoro-dark"] .product-review-card, :root[data-theme="sellkoro-dark"] .product-reviews { background:#1b2823; }
+:root[data-theme="sellkoro-dark"] .product-rating-track { background:#15211c; }
+:root[data-theme="sellkoro-dark"] .verified-purchase-badge { background:#20372d; color:#9ad0b2; }

@@ -6,6 +6,7 @@ import { ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { ProfileAvatar } from "@/components/account/profile-avatar";
 import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/hooks/use-auth";
+import { authenticatedFetch } from "@/lib/auth-token";
 
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
@@ -22,6 +23,7 @@ export function ProfilePicturePanel() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [removing, setRemoving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!preview) return;
@@ -52,6 +54,29 @@ export function ProfilePicturePanel() {
     setPreview(null);
     setError("");
     setMessage("");
+  }
+
+  async function savePicture() {
+    if (!preview) return;
+    setError("");
+    setMessage("");
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("image", preview.file);
+      const response = await authenticatedFetch("/uploads/profile", { method: "POST", body });
+      const payload = await response.json().catch(() => undefined) as { data?: { image?: string }; message?: string } | undefined;
+      if (!response.ok || !payload?.data?.image) throw new Error(payload?.message || "The profile picture could not be uploaded.");
+      const result = await authClient.updateUser({ image: payload.data.image });
+      if (result.error) throw new Error(result.error.message || "The profile picture could not be saved.");
+      setPreview(null);
+      await refetch();
+      setMessage("Your profile picture was saved.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The profile picture could not be uploaded.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function removePicture() {
@@ -161,14 +186,8 @@ export function ProfilePicturePanel() {
         ) : null}
       </div>
 
-      <p className="profile-upload-unavailable">
-        {preview
-          ? "The current backend has no file-upload or image-storage service. This preview is not saved and will disappear when you leave this page."
-          : "Profile-picture removal is supported. Saving a newly selected file is unavailable until the backend provides persistent image upload or storage."}
-      </p>
-      <button className="profile-save-disabled" disabled type="button">
-        Save profile picture — unavailable
-      </button>
+      {preview ? <p className="profile-upload-unavailable">This image will be stored securely and saved to your Better Auth profile when image storage is configured.</p> : null}
+      {preview ? <button className="profile-file-picker" disabled={uploading} onClick={() => void savePicture()} type="button">{uploading ? <LoaderCircle aria-hidden="true" className="auth-spinner" size={16} /> : <ImagePlus aria-hidden="true" size={16} />}{uploading ? "Uploading…" : "Save profile picture"}</button> : null}
     </section>
   );
 }

@@ -15,6 +15,7 @@ import { Container } from "@/components/ui/container";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceImage } from "@/components/shared/marketplace-image";
+import { ProductReviews } from "@/components/products/product-reviews";
 
 type ProductState =
   | { key: string; status: "loading" }
@@ -222,6 +223,7 @@ export function ProductDetails({ productId }: ProductDetailsProps) {
           ) : null}
 
           {!loading && product ? (
+            <>
             <article className="product-detail">
               <section aria-label="Product images" className="product-detail-gallery">
                 <div className="product-detail-main-image">
@@ -316,6 +318,8 @@ export function ProductDetails({ productId }: ProductDetailsProps) {
                 {purchaseError && !purchaseOpen ? <p className="product-purchase-error" role="alert">{purchaseError}</p> : null}
               </section>
             </article>
+            <ProductReviews productId={productId} />
+            </>
           ) : null}
         </Container>
       </main>
