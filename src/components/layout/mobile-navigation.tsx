@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 const links = [
   { label: "Home", href: "/" },
@@ -13,6 +14,7 @@ const links = [
 
 export function MobileNavigation() {
   const [open, setOpen] = useState(false);
+  const { user, isAuthenticated, isPending, signOut } = useAuth();
 
   return (
     <div className="mobile-navigation">
@@ -33,17 +35,26 @@ export function MobileNavigation() {
               {link.label}
             </Link>
           ))}
-          <div className="mobile-menu-actions">
-            <Link href="/login" onClick={() => setOpen(false)}>
-              Log in
-            </Link>
-            <Link href="/register" onClick={() => setOpen(false)}>
-              Create account
-            </Link>
-            <Link className="mobile-menu-sell" href="/sell" onClick={() => setOpen(false)}>
-              Sell an item
-            </Link>
-          </div>
+          {!isPending && isAuthenticated ? (
+            <div className="mobile-menu-actions mobile-menu-signed-in">
+              <Link href="/account" onClick={() => setOpen(false)}>{user?.name || "My account"}</Link>
+              <button
+                onClick={async () => {
+                  await signOut();
+                  setOpen(false);
+                }}
+                type="button"
+              >
+                <LogOut aria-hidden="true" size={15} /> Log out
+              </button>
+            </div>
+          ) : !isPending ? (
+            <div className="mobile-menu-actions">
+              <Link href="/login" onClick={() => setOpen(false)}>Log in</Link>
+              <Link href="/register" onClick={() => setOpen(false)}>Create account</Link>
+              <Link className="mobile-menu-sell" href="/register" onClick={() => setOpen(false)}>Sell an item</Link>
+            </div>
+          ) : null}
         </nav>
       ) : null}
     </div>
