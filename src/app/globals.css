@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: sellkoro --default;
+  themes: sellkoro --default, sellkoro-dark;
 }
 @plugin "daisyui/theme" {
   name: "sellkoro";
@@ -27,6 +27,40 @@
   --color-warning-content: #1d2925;
   --color-error: #b94b3f;
   --color-error-content: #ffffff;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.9rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin "daisyui/theme" {
+  name: "sellkoro-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #1b2823;
+  --color-base-200: #15211c;
+  --color-base-300: #2a3931;
+  --color-base-content: #edf2eb;
+  --color-primary: #4da786;
+  --color-primary-content: #071b14;
+  --color-secondary: #0c5947;
+  --color-secondary-content: #f3f7f1;
+  --color-accent: #e9bd5c;
+  --color-accent-content: #211b0d;
+  --color-neutral: #121b17;
+  --color-neutral-content: #edf2eb;
+  --color-info: #63a8b2;
+  --color-info-content: #10191a;
+  --color-success: #64b786;
+  --color-success-content: #102015;
+  --color-warning: #e0b34e;
+  --color-warning-content: #211a0d;
+  --color-error: #e07e71;
+  --color-error-content: #25100d;
   --radius-selector: 0.75rem;
   --radius-field: 0.9rem;
   --radius-box: 1.25rem;
@@ -64,6 +98,23 @@
   --sk-space-section: clamp(4.5rem, 8vw, 7.5rem);
 }
 
+:root[data-theme="sellkoro-dark"] {
+  color-scheme: dark;
+  --sk-forest: #164c3d;
+  --sk-forest-deep: #101b17;
+  --sk-emerald: #55b18d;
+  --sk-emerald-light: #75c4a0;
+  --sk-ivory: #111916;
+  --sk-cream: #f4f4ec;
+  --sk-gold: #e9bd5c;
+  --sk-gold-light: #f0d48b;
+  --sk-charcoal: #edf2eb;
+  --sk-muted: #a7b5ab;
+  --sk-border: #34443b;
+  --sk-shadow: 0 22px 65px rgb(0 0 0 / 32%);
+  --sk-shadow-soft: 0 10px 28px rgb(0 0 0 / 22%);
+}
+
 @theme inline {
   --font-sans: var(--font-manrope);
   --color-forest: var(--sk-forest);
@@ -85,6 +136,11 @@
 html {
   scroll-behavior: smooth;
   background: var(--sk-ivory);
+  color-scheme: light;
+}
+
+html[data-theme="sellkoro-dark"] {
+  color-scheme: dark;
 }
 
 body {
@@ -96,6 +152,7 @@ body {
   font-size: 15px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 a {
@@ -2578,6 +2635,20 @@ select {
   }
 }
 
+@media (max-width: 1100px) and (min-width: 701px) {
+  .header-search {
+    display: none;
+  }
+
+  .market-nav {
+    gap: 0.75rem;
+  }
+
+  .header-account-links {
+    gap: 0.55rem;
+  }
+}
+
 @media (max-width: 700px) {
   .page-container {
     width: min(100% - 2rem, 540px);
@@ -2982,5 +3053,494 @@ select {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.profile-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgb(233 189 92 / 62%);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f3d37e, #dfb34e);
+  color: #233127;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+
+.profile-avatar-small {
+  width: 34px;
+  height: 34px;
+  font-size: 0.68rem;
+}
+
+.profile-avatar-large {
+  width: 88px;
+  height: 88px;
+  font-size: 1.2rem;
+  box-shadow: 0 8px 20px rgb(7 59 49 / 12%);
+}
+
+.profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.header-account-name .profile-avatar {
+  margin-right: 0.15rem;
+}
+
+.mobile-navigation {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: var(--sk-radius-pill);
+  background: rgb(255 255 255 / 7%);
+  color: var(--sk-cream);
+  font-size: 0.64rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgb(244 217 145 / 65%);
+  background: rgb(255 255 255 / 12%);
+}
+
+.theme-toggle svg {
+  color: var(--sk-gold-light);
+}
+
+.theme-toggle-compact {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.profile-picture-panel {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid var(--sk-border);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--sk-ivory) 65%, var(--sk-cream));
+}
+
+.profile-picture-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.profile-picture-heading .eyebrow {
+  font-size: 0.61rem;
+}
+
+.profile-picture-heading h2 {
+  margin: 0.2rem 0 0;
+  color: var(--sk-charcoal);
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.profile-picture-help {
+  max-width: 460px;
+  margin: 0.75rem 0 0;
+  color: var(--sk-muted);
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
+.profile-preview-details {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+  padding: 0.55rem;
+  border: 1px solid var(--sk-border);
+  border-radius: 0.8rem;
+  background: var(--sk-cream);
+}
+
+.profile-preview-image {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 0.65rem;
+  object-fit: cover;
+}
+
+.profile-preview-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.2rem;
+}
+
+.profile-preview-copy strong {
+  overflow: hidden;
+  color: var(--sk-charcoal);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-preview-copy span {
+  color: var(--sk-muted);
+  font-size: 0.62rem;
+}
+
+.profile-icon-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--sk-border);
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--sk-muted);
+  cursor: pointer;
+}
+
+.profile-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+.profile-file-picker,
+.profile-remove-button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cbd4ce;
+  border-radius: var(--sk-radius-pill);
+  background: var(--sk-cream);
+  color: var(--sk-forest);
+  font-size: 0.65rem;
+  font-weight: 850;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.profile-file-picker:hover,
+.profile-remove-button:hover:not(:disabled) {
+  border-color: var(--sk-emerald);
+  background: color-mix(in srgb, var(--sk-emerald) 8%, var(--sk-cream));
+}
+
+.profile-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.profile-remove-button {
+  border-color: #dacbc5;
+  color: #8d463b;
+}
+
+.profile-remove-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.profile-feedback {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.67rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.profile-feedback-error {
+  background: #fbefeb;
+  color: #87392f;
+}
+
+.profile-feedback-success {
+  background: #eef6ee;
+  color: #285d3f;
+}
+
+.profile-upload-unavailable {
+  margin: 0.8rem 0 0;
+  color: var(--sk-muted);
+  font-size: 0.63rem;
+  line-height: 1.55;
+}
+
+.profile-save-disabled {
+  min-height: 37px;
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--sk-border);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--sk-border) 35%, var(--sk-cream));
+  color: var(--sk-muted);
+  font-size: 0.63rem;
+  font-weight: 800;
+  cursor: not-allowed;
+}
+
+.mobile-account-link {
+  gap: 0.55rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="sellkoro-dark"] .category-section,
+:root[data-theme="sellkoro-dark"] .recent-section,
+:root[data-theme="sellkoro-dark"] .benefits-section,
+:root[data-theme="sellkoro-dark"] .values-section {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 3%), transparent 58%),
+    var(--sk-ivory);
+}
+
+:root[data-theme="sellkoro-dark"] .featured-section,
+:root[data-theme="sellkoro-dark"] .how-section {
+  background: #151f1a;
+}
+
+:root[data-theme="sellkoro-dark"] .category-card,
+:root[data-theme="sellkoro-dark"] .category-skeleton,
+:root[data-theme="sellkoro-dark"] .product-card,
+:root[data-theme="sellkoro-dark"] .product-card-skeleton,
+:root[data-theme="sellkoro-dark"] .step-card,
+:root[data-theme="sellkoro-dark"] .benefit-card,
+:root[data-theme="sellkoro-dark"] .value-card,
+:root[data-theme="sellkoro-dark"] .ui-card {
+  border-color: var(--sk-border);
+  background: #1b2823;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+:root[data-theme="sellkoro-dark"] .category-card-media,
+:root[data-theme="sellkoro-dark"] .product-card-media,
+:root[data-theme="sellkoro-dark"] .marketplace-image-placeholder,
+:root[data-theme="sellkoro-dark"] .category-skeleton-image,
+:root[data-theme="sellkoro-dark"] .product-card-skeleton-media {
+  background:
+    radial-gradient(circle at 50% 45%, rgb(233 189 92 / 9%), transparent 38%),
+    linear-gradient(145deg, #26362d, #1a2821);
+}
+
+:root[data-theme="sellkoro-dark"] .ui-skeleton {
+  background: linear-gradient(90deg, #26362d 25%, #35473b 50%, #26362d 75%);
+  background-size: 200% 100%;
+}
+
+:root[data-theme="sellkoro-dark"] .category-card:hover,
+:root[data-theme="sellkoro-dark"] .product-card:hover,
+:root[data-theme="sellkoro-dark"] .value-card:hover {
+  border-color: #5a725e;
+  box-shadow: var(--sk-shadow-soft);
+}
+
+:root[data-theme="sellkoro-dark"] .category-card-name,
+:root[data-theme="sellkoro-dark"] .product-card-title-row h3,
+:root[data-theme="sellkoro-dark"] .step-card h3,
+:root[data-theme="sellkoro-dark"] .benefit-card h3,
+:root[data-theme="sellkoro-dark"] .value-card h3,
+:root[data-theme="sellkoro-dark"] .seller-journey-heading h3,
+:root[data-theme="sellkoro-dark"] .seller-steps h4 {
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .seller-journey {
+  border-color: #34443b;
+  background: #202e26;
+}
+
+:root[data-theme="sellkoro-dark"] .seller-steps {
+  border-color: #3a4b40;
+}
+
+:root[data-theme="sellkoro-dark"] .market-footer,
+:root[data-theme="sellkoro-dark"] .site-footer {
+  border-color: var(--sk-border);
+  background: #151f1a;
+}
+
+:root[data-theme="sellkoro-dark"] .footer-brand-column > a .brand-mark,
+:root[data-theme="sellkoro-dark"] .footer-link-group h2,
+:root[data-theme="sellkoro-dark"] .footer-contact h2 {
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .footer-brand-column > a .brand-icon-wrap {
+  background: var(--sk-emerald);
+  color: #102015;
+}
+
+:root[data-theme="sellkoro-dark"] .footer-link-group a {
+  color: #b6c1b8;
+}
+
+:root[data-theme="sellkoro-dark"] .footer-link-group a:hover {
+  color: var(--sk-gold-light);
+}
+
+:root[data-theme="sellkoro-dark"] .footer-bottom {
+  border-color: var(--sk-border);
+  color: var(--sk-muted);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-page,
+:root[data-theme="sellkoro-dark"] .account-page {
+  background:
+    radial-gradient(ellipse at 10% 12%, rgb(255 255 255 / 3%), transparent 42%),
+    var(--sk-ivory);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-layout,
+:root[data-theme="sellkoro-dark"] .account-card {
+  border-color: var(--sk-border);
+  background: #1b2823;
+  box-shadow: var(--sk-shadow);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-card-heading h2,
+:root[data-theme="sellkoro-dark"] .auth-field > label,
+:root[data-theme="sellkoro-dark"] .account-card h1 {
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-input-wrap,
+:root[data-theme="sellkoro-dark"] .auth-google-button,
+:root[data-theme="sellkoro-dark"] .profile-preview-details,
+:root[data-theme="sellkoro-dark"] .profile-file-picker {
+  border-color: #3b4a40;
+  background: #15211c;
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-input-wrap input,
+:root[data-theme="sellkoro-dark"] .auth-google-button {
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-input-wrap:focus-within {
+  border-color: var(--sk-emerald-light);
+  box-shadow: 0 0 0 3px rgb(85 177 141 / 16%);
+}
+
+:root[data-theme="sellkoro-dark"] .auth-role-note,
+:root[data-theme="sellkoro-dark"] .profile-upload-unavailable,
+:root[data-theme="sellkoro-dark"] .profile-picture-panel {
+  border-color: #34443b;
+  background: #202b23;
+  color: #c0c5ae;
+}
+
+:root[data-theme="sellkoro-dark"] .auth-submit {
+  border-color: #75c4a0;
+  background: linear-gradient(135deg, #62b893, #388366);
+  color: #101b17;
+}
+
+:root[data-theme="sellkoro-dark"] .profile-save-disabled {
+  border-color: #3b4a40;
+  background: #202b23;
+  color: #a7b5ab;
+}
+
+:root[data-theme="sellkoro-dark"] .account-details,
+:root[data-theme="sellkoro-dark"] .account-details > div {
+  border-color: var(--sk-border);
+}
+
+:root[data-theme="sellkoro-dark"] .account-details dd,
+:root[data-theme="sellkoro-dark"] .profile-picture-heading h2,
+:root[data-theme="sellkoro-dark"] .profile-preview-copy strong {
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .account-role-note {
+  background: #2b2b20;
+  color: #e0d6b7;
+}
+
+:root[data-theme="sellkoro-dark"] .account-signout,
+:root[data-theme="sellkoro-dark"] .profile-remove-button,
+:root[data-theme="sellkoro-dark"] .profile-icon-button {
+  border-color: #435248;
+  background: #1b2823;
+  color: #e7b0a7;
+}
+
+:root[data-theme="sellkoro-dark"] .ui-input {
+  border-color: #3b4a40;
+  background: #15211c;
+  color: var(--sk-charcoal);
+}
+
+:root[data-theme="sellkoro-dark"] .ui-input::placeholder {
+  color: #87988d;
+}
+
+:root[data-theme="sellkoro-dark"] .ui-empty-state,
+:root[data-theme="sellkoro-dark"] .ui-error-state {
+  border-color: #435248;
+  background: #1b2823;
+}
+
+:root[data-theme="sellkoro-dark"] .ui-empty-state h2,
+:root[data-theme="sellkoro-dark"] .ui-error-state h2 {
+  color: var(--sk-charcoal);
+}
+
+@media (max-width: 700px) {
+  .market-header-inner > .theme-toggle {
+    display: none;
+  }
+
+  .mobile-navigation {
+    gap: 0.3rem;
+    display: flex;
+  }
+
+  .mobile-menu .mobile-account-link {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .theme-toggle {
+    transition: none;
   }
 }

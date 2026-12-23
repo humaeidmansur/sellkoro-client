@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/constants/site";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -29,14 +30,33 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
+const themeBootstrap = `
+  (() => {
+    try {
+      const saved = localStorage.getItem("sellkoro-theme");
+      const mode = saved === "light" || saved === "dark"
+        ? saved
+        : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = mode === "dark" ? "sellkoro-dark" : "sellkoro";
+    } catch {
+      document.documentElement.dataset.theme = "sellkoro";
+    }
+  })();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="sellkoro">
-      <body className={`${manrope.variable} antialiased`}>{children}</body>
+    <html lang="en" data-theme="sellkoro" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
+      <body className={`${manrope.variable} antialiased`}>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BadgeCheck, CircleUserRound, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, LogOut, ShieldCheck } from "lucide-react";
+import { ProfilePicturePanel } from "@/components/account/profile-picture-panel";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
@@ -25,10 +26,10 @@ function AccountContent() {
       <main className="account-page">
         <Container>
           <div className="account-card">
-            <span className="account-avatar"><CircleUserRound aria-hidden="true" size={30} /></span>
             <p className="eyebrow">Your SellKoro</p>
             <h1>Welcome, {user?.name || "neighbor"}.</h1>
             <p className="account-intro">You&apos;re signed in to your SellKoro account.</p>
+            <ProfilePicturePanel />
             <dl className="account-details">
               <div><dt>Email</dt><dd>{user?.email}</dd></div>
               <div><dt>Account access</dt><dd>{roles.length ? roles.join(", ") : "user"}</dd></div>

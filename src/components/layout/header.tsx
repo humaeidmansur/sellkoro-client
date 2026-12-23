@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, LoaderCircle, LogOut, Search, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, LogOut, Search, ShoppingBag } from "lucide-react";
+import { ProfileAvatar } from "@/components/account/profile-avatar";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Container } from "@/components/ui/container";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -56,7 +58,7 @@ export function Header() {
         ) : isAuthenticated ? (
           <div className="header-account-links">
             <Link aria-label="Your account" className="header-login header-account-name" href="/account">
-              <UserRound aria-hidden="true" size={15} />
+              <ProfileAvatar email={user?.email} image={user?.image} name={user?.name} />
               {user?.name || "My account"}
             </Link>
             <button className="header-register header-logout" onClick={() => void signOut()} type="button">
@@ -69,6 +71,7 @@ export function Header() {
             <Link className="header-register" href="/register">Register</Link>
           </div>
         )}
+        <ThemeToggle />
 
         <Link className="header-sell-cta" href="/seller/apply">
           <ShoppingBag aria-hidden="true" size={16} />

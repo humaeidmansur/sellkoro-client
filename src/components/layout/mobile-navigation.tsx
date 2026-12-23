@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LogOut, Menu, X } from "lucide-react";
+import { ProfileAvatar } from "@/components/account/profile-avatar";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 
 const links = [
@@ -18,6 +20,7 @@ export function MobileNavigation() {
 
   return (
     <div className="mobile-navigation">
+      <ThemeToggle compact />
       <button
         aria-controls="mobile-menu"
         aria-expanded={open}
@@ -37,7 +40,10 @@ export function MobileNavigation() {
           ))}
           {!isPending && isAuthenticated ? (
             <div className="mobile-menu-actions mobile-menu-signed-in">
-              <Link href="/account" onClick={() => setOpen(false)}>{user?.name || "My account"}</Link>
+              <Link className="mobile-account-link" href="/account" onClick={() => setOpen(false)}>
+                <ProfileAvatar email={user?.email} image={user?.image} name={user?.name} />
+                {user?.name || "My account"}
+              </Link>
               <button
                 onClick={async () => {
                   await signOut();
