@@ -10,10 +10,10 @@ import { Container } from "@/components/ui/container";
 import { useAuth } from "@/hooks/use-auth";
 
 const navigation = [
-  { label: "Home", href: "/", active: true },
+  { label: "Home", href: "/" },
   { label: "Browse Products", href: "/products" },
   { label: "Categories", href: "/#categories" },
-  { label: "How It Works", href: "/#how-it-works" },
+  { label: "Assistant", href: "/assistant" },
 ];
 
 export function Header() {
@@ -29,8 +29,8 @@ export function Header() {
         <nav aria-label="Main navigation" className="market-nav">
           {navigation.map((item) => (
             <Link
-              aria-current={item.active ? "page" : undefined}
-              className={`market-nav-link${item.active ? " is-active" : ""}`}
+              aria-current={item.href === '/' ? 'page' : undefined}
+              className={`market-nav-link${item.href === '/' ? ' is-active' : ''}`}
               href={item.href}
               key={item.label}
             >
