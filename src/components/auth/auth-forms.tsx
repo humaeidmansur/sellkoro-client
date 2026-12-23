@@ -231,8 +231,9 @@ function LoginFormContent() {
   }, [completeAdminOAuth, router]);
 
   function getReturnPath(): string {
-    if (typeof window === "undefined") return "/account";
-    return safeReturnPath(new URLSearchParams(window.location.search).get("returnTo"));
+    if (typeof window === "undefined") return "/dashboard";
+    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    return returnTo ? safeReturnPath(returnTo) : "/dashboard";
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
