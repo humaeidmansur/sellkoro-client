@@ -297,7 +297,7 @@ export function Dashboard({ section }: { section: string[] }) {
               <p className="dashboard-nav-label">Workspace</p>
               {navigation.map((item) => <Link aria-current={activeHref === item.href ? "page" : undefined} className={activeHref === item.href ? "is-active" : ""} href={item.href} key={item.href} onClick={() => setDrawerOpen(false)}>{item.icon}<span>{item.title}</span></Link>)}
               {role === "admin" ? <p className="dashboard-nav-hint">User directory is not available in the current API.</p> : null}
-              {role === "seller" ? <p className="dashboard-nav-hint">Seller-owned listing retrieval and image upload are not available in the current API.</p> : null}
+              {role === "seller" ? <p className="dashboard-nav-hint">Listing files require configured persistent storage; image URLs are supported.</p> : null}
             </nav>
             <div className="dashboard-sidebar-bottom"><Link href="/products"><Boxes size={16} /> Explore marketplace</Link><button onClick={() => void logout()} type="button"><LogOut size={16} /> Log out</button></div>
           </aside>
@@ -409,10 +409,31 @@ function SellerOrders({ rows, act, actionError }: { rows: Row[]; act: (path: str
 }
 
 function SellerListingSection() {
+  const [listings, setListings] = useState<Row[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  async function createListing(event: FormEvent<HTMLFormElement>) {
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    const query = new URLSearchParams({ page: String(page), limit: "12" });
+    if (filter !== "all") query.set("status", filter);
+    void request(`/products/seller/mine?${query}`).then((payload) => {
+      if (!active) return;
+      setListings(rowArray({ loading: false, data: payload.data }));
+      setTotalPages(number(payload.pagination?.totalPages) ?? 1);
+      setError("");
+    }).catch((caught: unknown) => {
+      if (active) setError(caught instanceof Error ? caught.message : "Could not load your listings.");
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [filter, page, revision]);
+
+  async function saveListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -426,8 +447,8 @@ function SellerListingSection() {
     setError("");
     setMessage("");
     try {
-      const payload = await request("/products", {
-        method: "POST",
+      const payload = await request(editing ? `/products/${getId(editing)}` : "/products", {
+        method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: String(form.get("title") ?? "").trim(),
@@ -442,13 +463,15 @@ function SellerListingSection() {
       });
       setMessage(payload.message || "Listing submitted for administrator approval.");
       formElement.reset();
+      setEditing(null);
+      setRevision((value) => value + 1);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create listing.");
     } finally {
       setBusy(false);
     }
   }
-  return <><SectionHeading title="Your listings" description="Create a listing using the documented seller endpoint. Existing owned listings cannot be fetched or safely edited because no seller-list endpoint exists." /><form className="dashboard-application-form dashboard-listing-form" onSubmit={(event) => void createListing(event)}><h3>Create a listing</h3>{error ? <p className="dashboard-inline-error" role="alert">{error}</p> : null}{message ? <p className="dashboard-success" role="status">{message}</p> : null}<label>Title<input maxLength={180} name="title" required /></label><label>Description<textarea maxLength={5000} name="description" required rows={4} /></label><div className="dashboard-inline-form"><label>Price<input min="0.01" name="price" required step="0.01" type="number" /></label><label>Quantity<input min="1" name="quantity" required step="1" type="number" /></label></div><div className="dashboard-inline-form"><label>Category<input maxLength={120} name="category" required /></label><label>Condition<input maxLength={80} name="condition" required /></label><label>Location<input maxLength={120} name="location" required /></label></div><label>Product image URL <small>(optional; file upload is not supported)</small><input maxLength={2048} name="image" placeholder="https://…" type="url" /></label><p className="dashboard-footnote">The server assigns seller ownership and pending moderation status. New listings remain subject to administrator approval.</p><button className="dashboard-button" disabled={busy} type="submit">{busy ? <LoaderCircle aria-hidden="true" className="auth-spinner" size={16} /> : <Plus size={16} />}{busy ? "Submitting…" : "Submit listing"}</button></form></>;
+  return <><SectionHeading title="My listings" description="Manage listings owned by your authenticated seller account. Content edits are resubmitted for administrator approval." />{error ? <p className="dashboard-inline-error" role="alert">{error}</p> : null}{message ? <p className="dashboard-success" role="status">{message}</p> : null}<div className="dashboard-listing-toolbar"><label>Status filter<select onChange={(event) => { setFilter(event.target.value); setPage(1); }} value={filter}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label><span>{busy ? "Loading listings…" : `${listings.length} listings on this page`}</span></div><div className="dashboard-seller-listings">{listings.map((listing) => { const id = getId(listing); return <article className="dashboard-panel dashboard-seller-listing" key={id}><MarketplaceImage alt={text(listing.title, "Listing")} className="dashboard-listing-image" src={safeImageUrl(listing.image)} /><div className="dashboard-seller-listing-copy"><div className="dashboard-review-heading"><h3>{text(listing.title, "Untitled listing")}</h3><StatusBadge value={listing.approvalStatus || listing.listingStatus || listing.status} /></div><p>{text(listing.description, "No description")}</p><strong>{money(listing.price, typeof listing.currency === "string" ? listing.currency : "USD")}</strong><small>Quantity {number(listing.quantity) ?? "—"} · {text(listing.category, "Uncategorised")}</small>{text(listing.rejectionReason) ? <p className="dashboard-inline-error">Reason: {text(listing.rejectionReason)}</p> : null}<div className="dashboard-action-group"><button className="dashboard-small-button" onClick={() => setEditing(listing)} type="button">Edit</button><button className="dashboard-small-button dashboard-small-danger" onClick={() => { if (window.confirm("Delete this listing? Listings with non-cancelled order history cannot be deleted.")) void request(`/products/${id}`, { method: "DELETE" }).then(() => { setMessage("Listing deleted."); setRevision((v) => v + 1); }).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not delete listing.")); }} type="button">Delete</button></div></div></article>; })}</div><div className="dashboard-pagination"><button className="dashboard-small-button" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)} type="button">Previous</button><span>Page {page} of {totalPages}</span><button className="dashboard-small-button" disabled={page >= totalPages || busy} onClick={() => setPage((value) => value + 1)} type="button">Next</button></div><form className="dashboard-application-form dashboard-listing-form" onSubmit={(event) => void saveListing(event)}><h3>{editing ? "Edit listing" : "Create a listing"}</h3><label>Title<input defaultValue={text(editing?.title, "")} key={`${getId(editing ?? {})}-title`} maxLength={180} name="title" required /></label><label>Description<textarea defaultValue={text(editing?.description, "")} key={`${getId(editing ?? {})}-description`} maxLength={5000} name="description" required rows={4} /></label><div className="dashboard-inline-form"><label>Price<input defaultValue={number(editing?.price) ?? undefined} key={`${getId(editing ?? {})}-price`} min="0.01" name="price" required step="0.01" type="number" /></label><label>Quantity<input defaultValue={number(editing?.quantity) ?? undefined} key={`${getId(editing ?? {})}-quantity`} min="0" name="quantity" required step="1" type="number" /></label></div><div className="dashboard-inline-form"><label>Category<input defaultValue={text(editing?.category, "")} key={`${getId(editing ?? {})}-category`} maxLength={120} name="category" required /></label><label>Condition<input defaultValue={text(editing?.condition, "")} key={`${getId(editing ?? {})}-condition`} maxLength={80} name="condition" required /></label><label>Location<input defaultValue={text(editing?.location, "")} key={`${getId(editing ?? {})}-location`} maxLength={120} name="location" required /></label></div><label>Product image URL<input defaultValue={text(editing?.image, "")} key={`${getId(editing ?? {})}-image`} maxLength={2048} name="image" placeholder="https://…" type="url" /></label><p className="dashboard-footnote">Seller identity, inventory reservation, and moderation status are controlled by the server. Image file upload is unavailable until a storage provider is configured.</p><div className="dashboard-action-group"><button className="dashboard-button" disabled={busy} type="submit">{busy ? "Saving…" : editing ? "Save changes" : "Submit for approval"}</button>{editing ? <button className="dashboard-button dashboard-button-subtle" onClick={() => setEditing(null)} type="button">Cancel edit</button> : null}</div></form></>;
 }
 
 function BuyerReviews({ rows, orders, act, actionError }: { rows: Row[]; orders: Row[]; act: (path: string, method: "POST" | "PATCH" | "DELETE", body?: Row) => Promise<void>; actionError: string }) {

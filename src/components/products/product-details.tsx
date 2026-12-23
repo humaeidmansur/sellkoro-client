@@ -334,7 +334,10 @@ export function ProductDetails({ productId }: ProductDetailsProps) {
                 <X aria-hidden="true" size={19} />
               </button>
             </div>
-            <p className="purchase-modal-product">{product.title} · {priceLabel(product)}</p>
+            <div className="purchase-modal-product-summary">
+              <MarketplaceImage alt={product.title} className="purchase-modal-product-image" src={mainImage} />
+              <div><strong>{product.title}</strong><span>Unit price · {priceLabel(product)}</span></div>
+            </div>
             <form className="purchase-form" onSubmit={(event) => void purchase(event)}>
               {purchaseError ? (
                 <p className="product-purchase-error" role="alert"><CircleAlert aria-hidden="true" size={16} />{purchaseError}</p>
@@ -373,7 +376,7 @@ export function ProductDetails({ productId }: ProductDetailsProps) {
                 <span>Quantity</span>
                 <input defaultValue={1} max={typeof product.quantity === "number" ? product.quantity : 1} min={1} name="quantity" required type="number" />
               </label>
-              <p className="purchase-modal-note">The server verifies availability, prevents self-purchases, and calculates the final order total.</p>
+              <p className="purchase-modal-note">The server verifies availability, prevents self-purchases, and calculates the final order total. Card details are entered only on Stripe-hosted Checkout and are not stored by SellKoro.</p>
               <button className="product-detail-primary purchase-submit" disabled={purchaseBusy} type="submit">
                 {purchaseBusy ? <LoaderCircle aria-hidden="true" className="auth-spinner" size={17} /> : <Check aria-hidden="true" size={17} />}
                 {purchaseBusy ? "Preparing secure checkout..." : "Create order and continue"}
