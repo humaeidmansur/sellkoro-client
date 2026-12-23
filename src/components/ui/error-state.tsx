@@ -13,11 +13,11 @@ export function ErrorState({
   action,
 }: ErrorStateProps) {
   return (
-    <section className="ui-error-state" aria-labelledby="error-state-title" role="alert">
+    <section className="ui-error-state" aria-label={title} role="alert">
       <span className="ui-error-icon">
         <CircleAlert aria-hidden="true" size={22} />
       </span>
-      <h2 id="error-state-title">{title}</h2>
+      <h2>{title}</h2>
       <p>{message}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </section>

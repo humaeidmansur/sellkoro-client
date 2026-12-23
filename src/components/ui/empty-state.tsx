@@ -15,9 +15,9 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <section className="ui-empty-state" aria-labelledby="empty-state-title">
+    <section className="ui-empty-state" aria-label={title}>
       <span className="ui-empty-icon">{icon ?? <PackageOpen size={22} />}</span>
-      <h2 id="empty-state-title">{title}</h2>
+      <h2>{title}</h2>
       <p>{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </section>

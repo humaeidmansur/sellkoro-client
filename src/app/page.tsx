@@ -4,32 +4,86 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  HeartHandshake,
+  Compass,
+  Handshake,
+  Heart,
   Leaf,
   LockKeyhole,
+  MapPin,
+  PackageCheck,
+  Search,
   ShoppingBag,
   Sparkles,
+  Tag,
+  UserRoundCheck,
 } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { CategorySection } from "@/components/home/category-section";
+import { ProductSection } from "@/components/home/product-sections";
+import { Footer } from "@/components/layout/footer";
+import { Header } from "@/components/layout/header";
 import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { siteNavigation } from "@/constants/site";
 
-const values = [
+const buyerSteps = [
   {
-    icon: BadgeCheck,
-    title: "People you can trust",
-    copy: "A community shaped around thoughtful, accountable exchanges.",
+    icon: Compass,
+    title: "Discover products",
+    description: "Explore public listings and find something that feels just right.",
+  },
+  {
+    icon: Handshake,
+    title: "Connect with sellers",
+    description: "Get to know the people behind the good things in your community.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Buy and enjoy",
+    description: "Choose a pre-owned find and give it a happy next chapter.",
+  },
+];
+
+const sellerSteps = [
+  {
+    number: "01",
+    title: "Apply to become a seller",
+    description: "Tell us a little about your shop and what you hope to offer.",
+  },
+  {
+    number: "02",
+    title: "Get approved",
+    description: "Applications are reviewed before seller access is granted.",
+  },
+  {
+    number: "03",
+    title: "List your products",
+    description: "Add clear details and photos so your items can find a new home.",
+  },
+];
+
+const benefits = [
+  {
+    icon: Heart,
+    title: "Community marketplace",
+    description: "A welcoming place to discover what people nearby are sharing.",
+  },
+  {
+    icon: Tag,
+    title: "Affordable pre-owned finds",
+    description: "Explore second-hand options and choose what works for you.",
   },
   {
     icon: LockKeyhole,
-    title: "A safer way to shop",
-    copy: "Clear steps from finding something to completing a purchase.",
+    title: "A considered payment experience",
+    description: "The marketplace is designed to make each step easy to understand.",
   },
   {
-    icon: Leaf,
-    title: "Good things, again",
-    copy: "Give useful pre-loved pieces a chance to find their next home.",
+    icon: UserRoundCheck,
+    title: "Seller approval",
+    description: "Seller applications are reviewed before sellers can list products.",
+  },
+  {
+    icon: Search,
+    title: "Easy product discovery",
+    description: "Browse public listings and explore categories in one place.",
   },
 ];
 
@@ -43,22 +97,12 @@ function CommunityArtwork() {
         <span className="art-chip-icon">♫</span>
       </div>
       <div className="art-chip art-chip-camera">
-        <span className="art-camera">
-          <span />
-        </span>
+        <span className="art-camera"><span /></span>
       </div>
       <div className="art-chip art-chip-chair">
-        <span className="art-chair">
-          <span />
-          <i />
-        </span>
+        <span className="art-chair"><span /><i /></span>
       </div>
-      <svg
-        className="handoff-illustration"
-        viewBox="0 0 640 520"
-        role="img"
-        aria-label="Illustration of two neighbors passing a parcel to one another"
-      >
+      <svg className="handoff-illustration" viewBox="0 0 640 520">
         <defs>
           <linearGradient id="parcel" x1="0" x2="1" y1="0" y2="1">
             <stop offset="0" stopColor="#f4d888" />
@@ -91,146 +135,111 @@ function CommunityArtwork() {
         <circle cx="238" cy="153" r="3" fill="#f5d580" />
         <circle cx="399" cy="123" r="4" fill="#f5d580" />
       </svg>
-      <div className="art-caption">
-        <HeartHandshake aria-hidden="true" size={17} />
-        <span>Good things travel</span>
-      </div>
+      <div className="art-caption"><Heart aria-hidden="true" size={16} /> Good things travel</div>
+      <div className="art-location"><MapPin aria-hidden="true" size={14} /> Around the corner</div>
     </div>
   );
 }
 
 export default function HomePage() {
   return (
-    <main id="top">
-      <header className="site-header">
-        <Container className="header-inner">
-          <Link href="/" aria-label="SellKoro home" className="brand-link">
-            <BrandMark />
-          </Link>
-          <nav aria-label="Main navigation" className="desktop-nav">
-            {siteNavigation.map((item) => (
-              <Link
-                className={`nav-link${item.current ? " nav-link-active" : ""}`}
-                href={item.href}
-                key={item.label}
-                aria-current={item.current ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link className="header-cta" href="#how-it-works">
-            <ShoppingBag aria-hidden="true" size={16} strokeWidth={2.2} />
-            <span>Discover SellKoro</span>
-            <ArrowUpRight aria-hidden="true" className="header-arrow" size={15} />
-          </Link>
-        </Container>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          <Link href="/" aria-current="page">
-            Home
-          </Link>
-          <Link href="#our-values">Our values</Link>
-          <Link href="#how-it-works">How it works</Link>
-        </nav>
-      </header>
-
-      <section className="hero-section" aria-labelledby="hero-title">
-        <Container className="hero-grid">
-          <div className="hero-copy">
-            <div className="hero-kicker">
-              <span className="kicker-dot" />
-              A community marketplace
+    <>
+      <Header />
+      <main id="top">
+        <section aria-labelledby="hero-title" className="hero-section">
+          <Container className="hero-grid">
+            <div className="hero-copy">
+              <div className="hero-kicker"><span className="kicker-dot" />A community marketplace</div>
+              <h1 id="hero-title">Good finds.<br />Good people.<br /><span>Right nearby.</span></h1>
+              <p className="hero-description">
+                Buy and sell quality pre-owned goods in your community. Find a new favorite,
+                or pass along something good.
+              </p>
+              <div className="hero-actions">
+                <Link className="primary-cta" href="/browse">Explore Products <ArrowRight aria-hidden="true" size={17} /></Link>
+                <Link className="text-cta" href="/seller/apply">Start Selling <ArrowDown aria-hidden="true" size={15} /></Link>
+              </div>
+              <form action="/browse" className="hero-search" role="search">
+                <Search aria-hidden="true" size={19} />
+                <label className="sr-only" htmlFor="hero-search">Search products</label>
+                <input autoComplete="off" id="hero-search" name="search" placeholder="What are you looking for?" type="search" />
+                <button aria-label="Search products" type="submit"><ArrowRight aria-hidden="true" size={18} /></button>
+              </form>
+              <div className="hero-note"><span className="note-line" />A little more local. A little less waste.</div>
             </div>
-            <h1 id="hero-title">
-              Buy &amp; sell
-              <br />
-              pre-owned goods
-              <br />
-              <span>near you.</span>
-            </h1>
-            <p className="hero-description">
-              Find a new favorite. Pass along something good. Make more room
-              for the things that matter.
-            </p>
-            <div className="hero-actions">
-              <Link className="primary-cta" href="#how-it-works">
-                Find your way around
-                <ArrowRight aria-hidden="true" size={17} />
-              </Link>
-              <Link className="text-cta" href="#our-values">
-                Get to know us
-                <ArrowDown aria-hidden="true" size={15} />
-              </Link>
-            </div>
-            <div className="hero-note">
-              <span className="note-line" />
-              A little more local. A little less waste.
-            </div>
-          </div>
-          <CommunityArtwork />
-        </Container>
-        <div className="hero-bottom-glow" aria-hidden="true" />
-      </section>
+            <CommunityArtwork />
+          </Container>
+          <div aria-hidden="true" className="hero-bottom-glow" />
+        </section>
 
-      <section
-        className="values-section"
-        id="our-values"
-        aria-labelledby="values-title"
-      >
-        <Container>
-          <div className="values-heading">
-            <SectionHeading
-              eyebrow="The SellKoro spirit"
-              title="Good things deserve another go."
-              description="A more considered way to discover, exchange and keep useful things in the community."
-              id="values-title"
-            />
-            <div className="values-sparkle" aria-hidden="true">
-              <Sparkles size={30} />
+        <CategorySection />
+        <ProductSection featured />
+        <ProductSection />
+
+        <section aria-labelledby="how-title" className="market-section how-section" id="how-it-works">
+          <Container>
+            <div className="how-intro">
+              <div>
+                <p className="eyebrow">Good things, simply</p>
+                <h2 className="section-title" id="how-title">A better find is only a few steps away.</h2>
+                <p className="section-description">Whether you&apos;re looking for something or ready to let something go, SellKoro keeps the journey clear.</p>
+              </div>
+              <div aria-hidden="true" className="how-stamp"><Sparkles size={26} /><span>Keep good<br />things moving</span></div>
             </div>
-          </div>
-          <div className="values-grid">
-            {values.map(({ icon: Icon, title, copy }, index) => (
-              <article className="value-card" key={title}>
-                <span className="value-index">0{index + 1}</span>
-                <div className="value-icon">
-                  <Icon aria-hidden="true" size={21} strokeWidth={1.9} />
-                </div>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </article>
-            ))}
-          </div>
-        </Container>
-      </section>
+            <div className="steps-grid buyer-steps">
+              {buyerSteps.map(({ icon: Icon, title, description }, index) => (
+                <article className="step-card" key={title}>
+                  <span className="step-number">0{index + 1}</span>
+                  <div className="step-icon"><Icon aria-hidden="true" size={22} /></div>
+                  <h3>{title}</h3><p>{description}</p>
+                </article>
+              ))}
+            </div>
+            <div className="seller-journey">
+              <div className="seller-journey-heading">
+                <span className="seller-journey-icon"><ShoppingBag aria-hidden="true" size={19} /></span>
+                <div><p className="eyebrow">For the next good owner</p><h3>Your seller journey</h3></div>
+                <Link href="/seller/apply">Become a seller <ArrowRight aria-hidden="true" size={15} /></Link>
+              </div>
+              <ol className="seller-steps">
+                {sellerSteps.map((step) => <li key={step.number}><span>{step.number}</span><div><h4>{step.title}</h4><p>{step.description}</p></div></li>)}
+              </ol>
+            </div>
+          </Container>
+        </section>
 
-      <section className="closing-section" id="how-it-works">
-        <Container className="closing-card">
-          <div className="closing-mark">
-            <ShoppingBag aria-hidden="true" size={23} />
-          </div>
-          <p className="eyebrow">Welcome to SellKoro</p>
-          <h2>Make room for a better kind of find.</h2>
-          <p>
-            We&apos;re building a friendly place for good things to keep moving.
-          </p>
-          <Link className="closing-link" href="#top">
-            Back to the beginning <ArrowUpRight aria-hidden="true" size={16} />
-          </Link>
-        </Container>
-      </section>
+        <section aria-labelledby="benefits-title" className="market-section benefits-section" id="our-values">
+          <Container>
+            <div className="benefits-heading">
+              <div><p className="eyebrow">The SellKoro spirit</p><h2 className="section-title" id="benefits-title">Good things deserve another go.</h2><p className="section-description">A thoughtful way to discover, exchange and keep useful things in the community.</p></div>
+              <div aria-hidden="true" className="values-sparkle"><Leaf size={27} /></div>
+            </div>
+            <div className="benefits-grid">
+              {benefits.map(({ icon: Icon, title, description }, index) => (
+                <article className="benefit-card" key={title}>
+                  <span className="benefit-index">0{index + 1}</span>
+                  <span className="benefit-icon"><Icon aria-hidden="true" size={20} /></span>
+                  <h3>{title}</h3><p>{description}</p>
+                </article>
+              ))}
+            </div>
+          </Container>
+        </section>
 
-      <footer className="site-footer">
-        <Container className="footer-inner">
-          <Link href="/" aria-label="SellKoro home">
-            <BrandMark compact />
-          </Link>
-          <p>Good finds. Good people. A lighter footprint.</p>
-          <span className="footer-copyright">
-            © {new Date().getFullYear()} SellKoro
-          </span>
-        </Container>
-      </footer>
-    </main>
+        <section aria-labelledby="cta-title" className="closing-section">
+          <Container className="closing-card">
+            <div aria-hidden="true" className="closing-mark"><BadgeCheck size={23} /></div>
+            <p className="eyebrow">Welcome to SellKoro</p>
+            <h2 id="cta-title">Make room for a better kind of find.</h2>
+            <p>Explore community listings or take the first step toward selling something good.</p>
+            <div className="closing-actions">
+              <Link className="closing-primary" href="/browse">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
+              <Link className="closing-link" href="/seller/apply">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></Link>
+            </div>
+          </Container>
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }
