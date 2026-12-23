@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Eye,
@@ -176,12 +176,59 @@ function GoogleButton({
 }
 
 export function LoginForm() {
+  return (
+    <Suspense fallback={<main aria-live="polite" className="auth-page"><div className="auth-loading-card">Loading secure sign in…</div></main>}>
+      <LoginFormContent />
+    </Suspense>
+  );
+}
+
+function isAdministratorRole(role: unknown): boolean {
+  return typeof role === "string" && role.split(",").some((item) => item.trim() === "admin");
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const adminLogin = searchParams.get("audience") === "admin";
+  const completeAdminOAuth = adminLogin && searchParams.get("complete") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!completeAdminOAuth) return;
+    let active = true;
+    void authClient.getSession()
+      .then(async (result) => {
+        const role = (result.data?.user as unknown as { role?: string } | undefined)?.role;
+        if (!active) return;
+        if (isAdministratorRole(role)) {
+          router.replace(getReturnPath());
+          router.refresh();
+          return;
+        }
+        await authClient.signOut();
+        clearAuthToken();
+        if (active) {
+          setError("This account does not have administrator access. No role was changed.");
+          router.replace("/login?audience=admin");
+        }
+      })
+      .catch(async () => {
+        await authClient.signOut();
+        clearAuthToken();
+        if (active) {
+          setError("Administrator access could not be verified. Please sign in again.");
+          router.replace("/login?audience=admin");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [completeAdminOAuth, router]);
 
   function getReturnPath(): string {
     if (typeof window === "undefined") return "/account";
@@ -203,6 +250,16 @@ export function LoginForm() {
         return;
       }
       clearAuthToken();
+      if (adminLogin) {
+        const session = await authClient.getSession();
+        const role = (session.data?.user as unknown as { role?: string } | undefined)?.role;
+        if (!isAdministratorRole(role)) {
+          await authClient.signOut();
+          clearAuthToken();
+          setError("This account does not have administrator access. No role was changed.");
+          return;
+        }
+      }
       router.replace(getReturnPath());
       router.refresh();
     } catch (caught) {
@@ -219,7 +276,9 @@ export function LoginForm() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: getReturnPath(),
+        callbackURL: adminLogin
+          ? `/login?audience=admin&complete=1&returnTo=${encodeURIComponent(getReturnPath())}`
+          : getReturnPath(),
       });
       if (result.error) setError(result.error.message || "Google sign-in is unavailable.");
     } catch (caught) {
@@ -231,8 +290,38 @@ export function LoginForm() {
 
   return (
     <AuthShell mode="login">
+      <div aria-label="Choose sign-in type" className="login-audience-options">
+        <button
+          aria-pressed={!adminLogin}
+          className={!adminLogin ? "is-selected" : ""}
+          onClick={() => {
+            setError("");
+            router.replace("/login");
+          }}
+          type="button"
+        >
+          Customer / Seller Login
+        </button>
+        <button
+          aria-pressed={adminLogin}
+          className={adminLogin ? "is-selected" : ""}
+          onClick={() => {
+            setError("");
+            router.replace("/login?audience=admin");
+          }}
+          type="button"
+        >
+          Administrator Login
+        </button>
+      </div>
+      <p className="login-audience-note">
+        {adminLogin
+          ? "Sign in with your existing account. SellKoro verifies administrator access from the backend; this option cannot grant an admin role."
+          : "Use your existing customer or approved seller account."}
+      </p>
       <form className="auth-form" onSubmit={submit}>
         {error ? <p className="auth-alert" role="alert">{error}</p> : null}
+        {completeAdminOAuth ? <p className="auth-success" role="status">Verifying administrator access…</p> : null}
         <EmailField onChange={setEmail} value={email} />
         <PasswordField
           autoComplete="current-password"
@@ -245,7 +334,7 @@ export function LoginForm() {
         />
         <button className="auth-submit" disabled={busy} type="submit">
           {busy ? <LoaderCircle aria-hidden="true" className="auth-spinner" size={18} /> : null}
-          {busy ? "Signing in..." : "Log in"}
+          {busy ? "Signing in..." : adminLogin ? "Log in as administrator" : "Log in"}
           {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null}
         </button>
       </form>

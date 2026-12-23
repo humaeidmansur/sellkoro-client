@@ -1,5 +1,6 @@
 import type {
   PublicCategoriesResponse,
+  PublicProduct,
   PublicProductsResponse,
 } from "@/types/api";
 
@@ -141,6 +142,28 @@ export async function getMarketplaceProducts(
     throw new ApiRequestError("SellKoro returned an invalid product response.");
   }
   return response;
+}
+
+export async function getPublicProductById(
+  id: string,
+  signal?: AbortSignal,
+): Promise<PublicProduct> {
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    throw new ApiRequestError("This product link is not valid.", 400);
+  }
+  const response = await requestJson<unknown>(
+    `/products/${encodeURIComponent(id)}`,
+    signal,
+  );
+  if (
+    typeof response !== "object" ||
+    response === null ||
+    !("title" in response) ||
+    typeof response.title !== "string"
+  ) {
+    throw new ApiRequestError("SellKoro returned an invalid product response.");
+  }
+  return response as PublicProduct;
 }
 
 export function getRecordId(record: { _id?: string; id?: string }): string | undefined {

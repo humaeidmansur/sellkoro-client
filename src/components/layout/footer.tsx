@@ -23,7 +23,7 @@ const linkGroups = [
     links: [
       { label: "Create an account", href: "/register" },
       { label: "Log in", href: "/login" },
-      { label: "Become a seller", href: "/seller/apply" },
+      { label: "Become a seller", href: "/register" },
     ],
   },
 ];

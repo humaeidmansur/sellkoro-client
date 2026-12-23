@@ -39,7 +39,7 @@ export function Header() {
           ))}
         </nav>
 
-        <form action="/browse" className="header-search" role="search">
+        <form action="/products" className="header-search" role="search">
           <Search aria-hidden="true" size={17} />
           <label className="sr-only" htmlFor="header-search">
             Search products
@@ -73,7 +73,7 @@ export function Header() {
         )}
         <ThemeToggle />
 
-          <Link className="header-sell-cta" href="/seller/apply">
+        <Link className="header-sell-cta" href="/register">
           <ShoppingBag aria-hidden="true" size={16} />
           <span>Sell an Item</span>
           <ArrowUpRight aria-hidden="true" size={14} />

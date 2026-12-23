@@ -43,6 +43,8 @@ export interface PublicProduct {
   images?: string[];
   category?: string;
   categorySlug?: string;
+  quantity?: number;
+  createdAt?: string;
   isActive?: boolean;
 }
 

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
@@ -9,7 +8,6 @@ import {
   Heart,
   Leaf,
   LockKeyhole,
-  MapPin,
   PackageCheck,
   Search,
   ShoppingBag,
@@ -93,15 +91,6 @@ function CommunityArtwork() {
       <div className="art-orbit art-orbit-one" />
       <div className="art-orbit art-orbit-two" />
       <div className="art-sun" />
-      <div className="art-chip art-chip-headphones">
-        <span className="art-chip-icon">♫</span>
-      </div>
-      <div className="art-chip art-chip-camera">
-        <span className="art-camera"><span /></span>
-      </div>
-      <div className="art-chip art-chip-chair">
-        <span className="art-chair"><span /><i /></span>
-      </div>
       <svg className="handoff-illustration" viewBox="0 0 640 520">
         <defs>
           <linearGradient id="parcel" x1="0" x2="1" y1="0" y2="1">
@@ -135,8 +124,6 @@ function CommunityArtwork() {
         <circle cx="238" cy="153" r="3" fill="#f5d580" />
         <circle cx="399" cy="123" r="4" fill="#f5d580" />
       </svg>
-      <div className="art-caption"><Heart aria-hidden="true" size={16} /> Good things travel</div>
-      <div className="art-location"><MapPin aria-hidden="true" size={14} /> Around the corner</div>
     </div>
   );
 }
@@ -157,14 +144,8 @@ export default function HomePage() {
               </p>
               <div className="hero-actions">
                 <Link className="primary-cta" href="/products">Explore Products <ArrowRight aria-hidden="true" size={17} /></Link>
-                <Link className="text-cta" href="/seller/apply">Start Selling <ArrowDown aria-hidden="true" size={15} /></Link>
+                <Link className="secondary-cta" href="/register">Start Selling</Link>
               </div>
-              <form action="/products" className="hero-search" role="search">
-                <Search aria-hidden="true" size={19} />
-                <label className="sr-only" htmlFor="hero-search">Search products</label>
-                <input autoComplete="off" id="hero-search" name="search" placeholder="What are you looking for?" type="search" />
-                <button aria-label="Search products" type="submit"><ArrowRight aria-hidden="true" size={18} /></button>
-              </form>
               <div className="hero-note"><span className="note-line" />A little more local. A little less waste.</div>
             </div>
             <CommunityArtwork />
@@ -199,7 +180,7 @@ export default function HomePage() {
               <div className="seller-journey-heading">
                 <span className="seller-journey-icon"><ShoppingBag aria-hidden="true" size={19} /></span>
                 <div><p className="eyebrow">For the next good owner</p><h3>Your seller journey</h3></div>
-                <Link href="/seller/apply">Become a seller <ArrowRight aria-hidden="true" size={15} /></Link>
+                <Link href="/register">Become a seller <ArrowRight aria-hidden="true" size={15} /></Link>
               </div>
               <ol className="seller-steps">
                 {sellerSteps.map((step) => <li key={step.number}><span>{step.number}</span><div><h4>{step.title}</h4><p>{step.description}</p></div></li>)}
@@ -234,7 +215,7 @@ export default function HomePage() {
             <p>Explore community listings or take the first step toward selling something good.</p>
             <div className="closing-actions">
               <Link className="closing-primary" href="/products">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
-              <Link className="closing-link" href="/seller/apply">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></Link>
+              <Link className="closing-link" href="/register">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></Link>
             </div>
           </Container>
         </section>

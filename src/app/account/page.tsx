@@ -40,7 +40,7 @@ function AccountContent() {
               Seller tools require a separate application and administrator approval.
             </p>
             <div className="account-actions">
-              <Link className="account-primary" href="/browse">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
+              <Link className="account-primary" href="/products">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
               <button className="account-signout" onClick={handleSignOut} type="button"><LogOut aria-hidden="true" size={16} /> Log out</button>
             </div>
             <div className="account-session-note"><BadgeCheck aria-hidden="true" size={15} /> Your sign-in is managed securely by SellKoro.</div>
