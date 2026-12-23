@@ -44,7 +44,7 @@ export function CategorySection() {
             id="categories-title"
             title="Browse by category"
           />
-          <Link className="section-link" href="/browse">
+          <Link className="section-link" href="/products">
             Browse all <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </div>
@@ -81,7 +81,7 @@ export function CategorySection() {
                 <Link
                   aria-label={`Browse ${category.name}`}
                   className="category-card"
-                  href={`/browse?category=${encodeURIComponent(category.slug || id || category.name)}`}
+                  href={`/products?category=${encodeURIComponent(category.slug || id || category.name)}`}
                   key={id ?? category.slug ?? category.name}
                 >
                   <div className="category-card-media">

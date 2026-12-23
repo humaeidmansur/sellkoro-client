@@ -156,10 +156,10 @@ export default function HomePage() {
                 or pass along something good.
               </p>
               <div className="hero-actions">
-                <Link className="primary-cta" href="/browse">Explore Products <ArrowRight aria-hidden="true" size={17} /></Link>
+                <Link className="primary-cta" href="/products">Explore Products <ArrowRight aria-hidden="true" size={17} /></Link>
                 <Link className="text-cta" href="/seller/apply">Start Selling <ArrowDown aria-hidden="true" size={15} /></Link>
               </div>
-              <form action="/browse" className="hero-search" role="search">
+              <form action="/products" className="hero-search" role="search">
                 <Search aria-hidden="true" size={19} />
                 <label className="sr-only" htmlFor="hero-search">Search products</label>
                 <input autoComplete="off" id="hero-search" name="search" placeholder="What are you looking for?" type="search" />
@@ -233,7 +233,7 @@ export default function HomePage() {
             <h2 id="cta-title">Make room for a better kind of find.</h2>
             <p>Explore community listings or take the first step toward selling something good.</p>
             <div className="closing-actions">
-              <Link className="closing-primary" href="/browse">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
+              <Link className="closing-primary" href="/products">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
               <Link className="closing-link" href="/seller/apply">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></Link>
             </div>
           </Container>

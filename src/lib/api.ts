@@ -100,6 +100,49 @@ export async function getPublicProducts(
   return response;
 }
 
+export interface MarketplaceProductOptions {
+  search?: string;
+  category?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  sortBy: "createdAt" | "price";
+  order: "asc" | "desc";
+  page: number;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export async function getMarketplaceProducts(
+  options: MarketplaceProductOptions,
+): Promise<PublicProductsResponse> {
+  const query = new URLSearchParams({
+    sortBy: options.sortBy,
+    order: options.order,
+    page: String(options.page),
+    limit: String(options.limit ?? 12),
+  });
+  if (options.search) query.set("search", options.search);
+  if (options.category) query.set("category", options.category);
+  if (options.minPrice) query.set("minPrice", options.minPrice);
+  if (options.maxPrice) query.set("maxPrice", options.maxPrice);
+
+  const endpoint = options.search ? "/products/search" : "/products";
+  const response = await requestJson<PublicProductsResponse>(
+    `${endpoint}?${query.toString()}`,
+    options.signal,
+  );
+  if (
+    !response ||
+    !Array.isArray(response.data) ||
+    !response.pagination ||
+    !Number.isFinite(response.pagination.totalItems) ||
+    !Number.isFinite(response.pagination.totalPages)
+  ) {
+    throw new ApiRequestError("SellKoro returned an invalid product response.");
+  }
+  return response;
+}
+
 export function getRecordId(record: { _id?: string; id?: string }): string | undefined {
   const value = record.id ?? record._id;
   return typeof value === "string" && value.length > 0 ? value : undefined;

@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 const links = [
   { label: "Home", href: "/" },
-  { label: "Browse products", href: "/browse" },
+  { label: "Browse products", href: "/products" },
   { label: "Categories", href: "/#categories" },
   { label: "How it works", href: "/#how-it-works" },
 ];

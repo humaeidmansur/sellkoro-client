@@ -62,7 +62,7 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
               title={title}
             />
           </div>
-          <Link className="section-link" href="/browse">
+          <Link className="section-link" href="/products">
             View all products <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </div>
