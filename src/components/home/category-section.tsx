@@ -15,7 +15,7 @@ import { MarketplaceImage } from "@/components/shared/marketplace-image";
 
 function CategorySkeleton() {
   return (
-    <div aria-hidden="true" className="category-skeleton">
+    <div aria-hidden="true" className="category-skeleton flex h-full flex-col gap-2.5">
       <Skeleton className="category-skeleton-image" height="100%" />
       <Skeleton height="0.85rem" width="64%" />
       <Skeleton height="0.65rem" width="42%" />
@@ -50,8 +50,12 @@ export function CategorySection() {
         </div>
 
         {resource.status === "loading" ? (
-          <div aria-label="Loading categories" className="category-grid" role="status">
-            {Array.from({ length: 6 }, (_, index) => (
+          <div
+            aria-label="Loading categories"
+            className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4"
+            role="status"
+          >
+            {Array.from({ length: 8 }, (_, index) => (
               <CategorySkeleton key={index} />
             ))}
           </div>
@@ -73,14 +77,14 @@ export function CategorySection() {
         ) : null}
 
         {resource.status === "success" && resource.data.data.length > 0 ? (
-          <div className="category-grid">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
             {resource.data.data.map((category, index) => {
               const id = getRecordId(category);
               const image = safeImageUrl(category.image);
               return (
                 <Link
                   aria-label={`Browse ${category.name}`}
-                  className="category-card"
+                  className="category-card flex h-full flex-col"
                   href={`/products?category=${encodeURIComponent(category.slug || id || category.name)}`}
                   key={id ?? category.slug ?? category.name}
                 >
@@ -97,10 +101,12 @@ export function CategorySection() {
                   </div>
                   <span className="category-card-name">{category.name}</span>
                   {category.description ? (
-                    <span className="category-card-description">
+                    <span className="category-card-description min-h-[2.9rem]">
                       {category.description}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="min-h-[2.9rem]" aria-hidden="true" />
+                  )}
                 </Link>
               );
             })}

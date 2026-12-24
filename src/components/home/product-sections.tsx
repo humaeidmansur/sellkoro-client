@@ -15,8 +15,8 @@ import type { PublicProductsResponse } from "@/types/api";
 
 function ProductCardSkeleton() {
   return (
-    <div aria-hidden="true" className="product-card-skeleton">
-      <Skeleton className="product-card-skeleton-media" height="100%" />
+    <div aria-hidden="true" className="flex flex-col gap-3">
+      <Skeleton className="aspect-square w-full rounded-2xl" />
       <Skeleton height="0.95rem" width="76%" />
       <Skeleton height="0.8rem" width="45%" />
     </div>
@@ -33,10 +33,12 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
       getPublicProducts({ featured, limit: 8, signal }),
     [featured],
   );
+
   const resource = usePublicResource<PublicProductsResponse>(loadProducts);
   const sectionId = featured ? "featured-products" : "recent-products";
   const title = featured ? "Featured listings" : "Recently listed";
   const eyebrow = featured ? "Picked from the community" : "Just added";
+
   const description = featured
     ? "Standout pre-owned finds, listed by the community."
     : "Fresh listings from the SellKoro community.";
@@ -55,6 +57,7 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
                 <Sparkles size={20} />
               </span>
             ) : null}
+
             <SectionHeading
               description={description}
               eyebrow={eyebrow}
@@ -62,13 +65,18 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
               title={title}
             />
           </div>
+
           <Link className="section-link" href="/products">
             View all products <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </div>
 
         {resource.status === "loading" ? (
-          <div aria-label={`Loading ${title.toLowerCase()}`} className="product-grid" role="status">
+          <div
+            aria-label={`Loading ${title.toLowerCase()}`}
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            role="status"
+          >
             {Array.from({ length: 4 }, (_, index) => (
               <ProductCardSkeleton key={index} />
             ))}
@@ -95,7 +103,7 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
         ) : null}
 
         {resource.status === "success" && resource.data.data.length > 0 ? (
-          <div className="product-grid">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {resource.data.data.slice(0, 4).map((product, index) => (
               <ProductCard
                 key={product.id ?? product._id ?? `${product.title}-${index}`}

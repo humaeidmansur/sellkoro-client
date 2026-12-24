@@ -1171,12 +1171,6 @@ select {
   color: var(--sk-forest-deep);
 }
 
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1rem;
-}
-
 .category-card {
   min-width: 0;
   padding: 0.65rem 0.65rem 0.9rem;
@@ -2495,10 +2489,6 @@ select {
     display: none;
   }
 
-  .category-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2719,11 +2709,6 @@ select {
 
   .market-section-heading .section-link {
     margin: 0;
-  }
-
-  .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7rem;
   }
 
   .product-grid {

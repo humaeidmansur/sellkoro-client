@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
-  BadgeCheck,
   Eye,
   EyeOff,
   IdCard,
@@ -20,11 +19,49 @@ import { authClient, googleAuthEnabled, safeReturnPath } from "@/lib/auth-client
 import { authenticatedFetch, clearAuthToken } from "@/lib/auth-token";
 
 type FormMode = "login" | "register";
-type LoginAudience = "buyer" | "seller" | "admin";
+type LoginOption = "marketplace" | "admin";
+
+type SessionUser = {
+  role?: unknown;
+  sellerStatus?: unknown;
+};
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return "We could not complete that request. Please try again.";
+}
+
+function getRoles(role: unknown): string[] {
+  return typeof role === "string"
+    ? role.split(",").map((item) => item.trim()).filter(Boolean)
+    : [];
+}
+
+function isAdministratorRole(role: unknown): boolean {
+  return getRoles(role).includes("admin");
+}
+
+function getMarketplaceDestination(
+  user: SessionUser | undefined,
+  returnTo: string,
+  explicitReturnTo: boolean,
+): string {
+  if (explicitReturnTo) return returnTo;
+  const roles = getRoles(user?.role);
+  const sellerStatus =
+    typeof user?.sellerStatus === "string" ? user.sellerStatus : "not_applied";
+  if (roles.includes("admin")) return "/dashboard";
+  if (roles.includes("seller") || sellerStatus === "approved") {
+    return "/dashboard/listings";
+  }
+  if (
+    sellerStatus === "pending" ||
+    sellerStatus === "rejected" ||
+    roles.includes("pending_seller")
+  ) {
+    return "/dashboard/application";
+  }
+  return "/account";
 }
 
 function GoogleIcon() {
@@ -40,18 +77,20 @@ function GoogleIcon() {
 
 function AuthShell({
   mode,
+  registerHref = "/register",
   children,
 }: {
   mode: FormMode;
+  registerHref?: string;
   children: ReactNode;
 }) {
   const isLogin = mode === "login";
 
   return (
-    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-ivory p-5 sm:p-8 lg:p-14">
+    <main className="relative grid min-h-svh place-items-center overflow-hidden bg-base-200 p-4 sm:p-8 lg:p-14">
       <div aria-hidden="true" className="pointer-events-none absolute -top-48 -left-36 h-[300px] w-[300px] rounded-full border border-emerald/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-52 -bottom-44 h-[440px] w-[440px] rounded-full border border-gold/15" />
-      <div className="relative z-10 grid w-full max-w-[1030px] overflow-hidden rounded-[2rem] border border-border-soft bg-cream shadow-[var(--sk-shadow)] lg:min-h-[620px] lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="relative z-10 grid w-full max-w-[1030px] overflow-hidden rounded-[2rem] border border-border-soft bg-base-100 shadow-[var(--sk-shadow)] lg:min-h-[620px] lg:grid-cols-[0.92fr_1.08fr]">
         <aside className="flex flex-col justify-between gap-10 bg-[linear-gradient(145deg,#073b31,#062f28)] p-8 text-cream sm:p-10 lg:p-14">
           <Link aria-label="SellKoro home" className="inline-flex w-fit items-center gap-2.5 text-[1.35rem] font-black tracking-[-0.07em]" href="/">
             <span className="grid h-[39px] w-[39px] place-items-center rounded-[13px] bg-gold text-forest-deep">
@@ -63,14 +102,25 @@ function AuthShell({
             <p className="m-0 text-[0.67rem] font-extrabold tracking-[0.14em] text-[var(--sk-gold-light)] uppercase">
               Good finds, good people
             </p>
-            <h1 className="mt-3.5 mb-0 text-[clamp(2.15rem,4vw,3.45rem)] leading-[1.06] font-black tracking-[-0.07em] text-[#fff9e9] text-balance">
-              {isLogin ? "Welcome back to your community." : "Make good things part of your story."}
-            </h1>
-            <p className="mt-4 max-w-[350px] text-[0.84rem] leading-[1.75] text-cream/75">
-              {isLogin
-                ? "Sign in to pick up where you left off and keep discovering good things nearby."
-                : "Create your SellKoro account to explore community listings and share something good."}
-            </p>
+            {isLogin ? (
+              <>
+                <p className="mt-3.5 mb-0 text-[clamp(2.15rem,4vw,3.45rem)] leading-[1.06] font-black tracking-[-0.07em] text-[#fff9e9] text-balance">
+                  A second life for good things.
+                </p>
+                <p className="mt-4 max-w-[350px] text-[0.84rem] leading-[1.75] text-cream/75">
+                  Buy thoughtfully, sell what you no longer need, and keep useful things in the community.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-3.5 mb-0 text-[clamp(2.15rem,4vw,3.45rem)] leading-[1.06] font-black tracking-[-0.07em] text-[#fff9e9] text-balance">
+                  Make good things part of your story.
+                </p>
+                <p className="mt-4 max-w-[350px] text-[0.84rem] leading-[1.75] text-cream/75">
+                  Create your SellKoro account to explore community listings and share something good.
+                </p>
+              </>
+            )}
           </div>
           <span className="inline-flex items-center gap-2 text-[0.66rem] font-bold text-cream/70">
             <span className="h-px w-[22px] bg-gold" /> A little more local. A little less waste.
@@ -81,22 +131,27 @@ function AuthShell({
           className="flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:p-14"
         >
           <div className="mb-6 flex items-center gap-3.5">
-            <span className="grid h-[45px] w-[45px] shrink-0 place-items-center rounded-[15px] border border-[#e8dcc0] bg-[#f8f2e3] text-emerald dark:border-gold/30 dark:bg-forest/30">
+            <span className="grid h-[45px] w-[45px] shrink-0 place-items-center rounded-[15px] border border-gold/40 bg-base-200 text-emerald">
               <LockKeyhole aria-hidden="true" size={19} />
             </span>
             <div>
               <p className="m-0 text-[0.61rem] font-extrabold tracking-[0.12em] text-muted uppercase">
                 {isLogin ? "Your SellKoro" : "Join the community"}
               </p>
-              <h2 id="auth-form-title" className="mt-0.5 mb-0 text-[clamp(1.55rem,2.4vw,2rem)] font-black tracking-[-0.06em] text-charcoal">
-                {isLogin ? "Log in" : "Create your account"}
-              </h2>
+              <h1 id="auth-form-title" className="mt-0.5 mb-0 text-[clamp(1.65rem,2.6vw,2.1rem)] font-black tracking-[-0.06em] text-base-content">
+                {isLogin ? "Welcome Back" : "Create your account"}
+              </h1>
             </div>
           </div>
+          {isLogin ? (
+            <p className="m-0 mb-6 text-[0.84rem] leading-[1.6] text-muted">
+              Find good things. Give them a second life.
+            </p>
+          ) : null}
           {children}
           <p className="mt-5 mb-0 text-center text-[0.7rem] text-muted">
             {isLogin ? "New to SellKoro?" : "Already have an account?"}{" "}
-            <Link className="font-extrabold text-emerald hover:underline" href={isLogin ? "/register" : "/login"}>
+            <Link className="font-extrabold text-emerald hover:underline" href={isLogin ? registerHref : "/login"}>
               {isLogin ? "Create an account" : "Log in"}
             </Link>
           </p>
@@ -122,7 +177,7 @@ function FieldWrapper({
 }) {
   return (
     <div className="grid min-w-0 gap-1.5">
-      <label className="text-[0.72rem] font-extrabold text-charcoal" htmlFor={id}>{label}</label>
+      <label className="text-[0.72rem] font-extrabold text-base-content" htmlFor={id}>{label}</label>
       {children}
       {error ? <span className="text-[0.68rem] font-bold text-error" id={`${id}-error`} role="alert">{error}</span> : null}
     </div>
@@ -137,7 +192,7 @@ function InputFrame({
   error?: string;
 }) {
   return (
-    <div className={`flex min-h-[48px] items-center gap-2.5 rounded-[0.85rem] border bg-cream px-3.5 text-muted transition focus-within:border-emerald focus-within:ring-[3px] focus-within:ring-emerald/15 ${error ? "border-error" : "border-border-soft"}`}>
+    <div className={`flex min-h-[48px] items-center gap-2.5 rounded-[0.85rem] border bg-base-200 px-3.5 text-muted transition focus-within:border-emerald focus-within:ring-[3px] focus-within:ring-emerald/15 ${error ? "border-error" : "border-border-soft"}`}>
       {children}
     </div>
   );
@@ -152,6 +207,7 @@ function PasswordField({
   onToggle,
   autoComplete,
   error,
+  minLength,
 }: {
   id: string;
   label: string;
@@ -161,6 +217,7 @@ function PasswordField({
   onToggle: () => void;
   autoComplete: string;
   error?: string;
+  minLength?: number;
 }) {
   const errorId = `${id}-error`;
   return (
@@ -171,9 +228,9 @@ function PasswordField({
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
           autoComplete={autoComplete}
-          className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-charcoal outline-0 placeholder:text-muted/70"
+          className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-base-content outline-0 placeholder:text-muted/70"
           id={id}
-          minLength={8}
+          minLength={minLength}
           onChange={(event) => onChange(event.target.value)}
           required
           type={visible ? "text" : "password"}
@@ -181,7 +238,7 @@ function PasswordField({
         />
         <button
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[0.6rem] text-muted hover:bg-ivory hover:text-forest"
+          className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[0.6rem] text-muted transition hover:bg-base-100 hover:text-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
           onClick={onToggle}
           type="button"
         >
@@ -195,17 +252,21 @@ function PasswordField({
 function EmailField({
   value,
   onChange,
+  error,
 }: {
   value: string;
   onChange: (value: string) => void;
+  error?: string;
 }) {
   return (
-    <FieldWrapper id="auth-email" label="Email address">
-      <InputFrame>
+    <FieldWrapper error={error} id="auth-email" label="Email address">
+      <InputFrame error={error}>
         <Mail aria-hidden="true" className="shrink-0" size={17} />
         <input
+          aria-describedby={error ? "auth-email-error" : undefined}
+          aria-invalid={Boolean(error)}
           autoComplete="email"
-          className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-charcoal outline-0 placeholder:text-muted/70"
+          className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-base-content outline-0 placeholder:text-muted/70"
           id="auth-email"
           name="email"
           onChange={(event) => onChange(event.target.value)}
@@ -231,7 +292,7 @@ function GoogleButton({
   return (
     <button
       aria-busy={busy}
-      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[0.85rem] border border-border-soft bg-cream px-4 text-[0.75rem] font-extrabold text-charcoal transition hover:border-emerald/40 hover:bg-ivory disabled:cursor-wait disabled:opacity-65"
+      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[0.85rem] border border-border-soft bg-base-100 px-4 text-[0.75rem] font-extrabold text-base-content transition hover:border-emerald/40 hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-wait disabled:opacity-65"
       disabled={busy}
       onClick={onClick}
       type="button"
@@ -257,25 +318,28 @@ function AlternativeAuth({ children }: { children: ReactNode }) {
 
 export function LoginForm() {
   return (
-    <Suspense fallback={<main aria-live="polite" className="grid min-h-svh place-items-center bg-ivory p-6"><div className="w-full max-w-[500px] rounded-[1.25rem] border border-border-soft bg-cream p-8 text-center text-sm text-muted">Loading secure sign in…</div></main>}>
+    <Suspense fallback={<main aria-live="polite" className="grid min-h-svh place-items-center bg-base-200 p-6"><div className="w-full max-w-[500px] rounded-[1.25rem] border border-border-soft bg-base-100 p-8 text-center text-sm text-muted">Loading secure sign in…</div></main>}>
       <LoginFormContent />
     </Suspense>
   );
 }
 
-function isAdministratorRole(role: unknown): boolean {
-  return typeof role === "string" && role.split(",").some((item) => item.trim() === "admin");
-}
-
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const audienceParam = searchParams.get("audience");
-  const audience: LoginAudience =
-    audienceParam === "admin" || audienceParam === "seller" ? audienceParam : "buyer";
-  const adminLogin = audience === "admin";
-  const completeAdminOAuth = adminLogin && searchParams.get("complete") === "1";
-  const returnTo = safeReturnPath(searchParams.get("returnTo"));
+  const rawReturnTo = searchParams.get("returnTo");
+  const returnTo = safeReturnPath(rawReturnTo);
+  const explicitReturnTo = Boolean(
+    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//"),
+  );
+  const initialOption: LoginOption =
+    searchParams.get("audience") === "admin" || searchParams.get("mode") === "admin"
+      ? "admin"
+      : "marketplace";
+  const completeAdminOAuth =
+    initialOption === "admin" && searchParams.get("complete") === "1";
+
+  const [option, setOption] = useState<LoginOption>(initialOption);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [officialId, setOfficialId] = useState("");
@@ -284,12 +348,25 @@ function LoginFormContent() {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState("");
 
-  function audienceHref(next: LoginAudience): string {
+  const adminLogin = option === "admin";
+  const registerHref = explicitReturnTo
+    ? `/register?returnTo=${encodeURIComponent(returnTo)}`
+    : "/register";
+
+  function loginUrl(next: LoginOption): string {
     const params = new URLSearchParams();
-    if (next !== "buyer") params.set("audience", next);
-    if (searchParams.get("returnTo")) params.set("returnTo", returnTo);
+    if (next === "admin") params.set("audience", "admin");
+    if (rawReturnTo) params.set("returnTo", returnTo);
     const query = params.toString();
     return query ? `/login?${query}` : "/login";
+  }
+
+  function selectOption(next: LoginOption) {
+    if (busy || googleBusy || completeAdminOAuth || next === option) return;
+    setOption(next);
+    setError("");
+    setOfficialId("");
+    window.history.replaceState(null, "", loginUrl(next));
   }
 
   useEffect(() => {
@@ -297,10 +374,10 @@ function LoginFormContent() {
     let active = true;
     void authClient.getSession()
       .then(async (result) => {
-        const role = (result.data?.user as unknown as { role?: string } | undefined)?.role;
+        const user = result.data?.user as unknown as SessionUser | undefined;
         if (!active) return;
-        if (isAdministratorRole(role)) {
-          router.replace(returnTo);
+        if (isAdministratorRole(user?.role)) {
+          router.replace(explicitReturnTo ? returnTo : "/dashboard");
           router.refresh();
           return;
         }
@@ -308,7 +385,7 @@ function LoginFormContent() {
         clearAuthToken();
         if (active) {
           setError("This account does not have administrator access. No role was changed.");
-          router.replace(audienceHref("admin"));
+          window.history.replaceState(null, "", loginUrl("admin"));
         }
       })
       .catch(async () => {
@@ -316,7 +393,7 @@ function LoginFormContent() {
         clearAuthToken();
         if (active) {
           setError("Administrator access could not be verified. Please sign in again.");
-          router.replace(audienceHref("admin"));
+          window.history.replaceState(null, "", loginUrl("admin"));
         }
       });
     return () => {
@@ -327,23 +404,39 @@ function LoginFormContent() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || googleBusy || completeAdminOAuth) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Please enter your email address and password.");
+      return;
+    }
+    if (adminLogin && officialId.trim().length < 4) {
+      setError("Please enter your Official ID.");
+      return;
+    }
     setError("");
     setBusy(true);
     try {
       const result = await authClient.signIn.email({
-        email: email.trim(),
+        email: trimmedEmail,
         password,
-        callbackURL: returnTo,
+        ...(adminLogin ? {} : { callbackURL: returnTo }),
       });
       if (result.error) {
         setError(result.error.message || "Email or password was not accepted.");
         return;
       }
       clearAuthToken();
+      const session = await authClient.getSession();
+      const sessionUser = session.data?.user as unknown as SessionUser | undefined;
+      if (!sessionUser) {
+        await authClient.signOut();
+        clearAuthToken();
+        setError("Your session could not be verified. Please try again.");
+        return;
+      }
       if (adminLogin) {
-        const session = await authClient.getSession();
-        const role = (session.data?.user as unknown as { role?: string } | undefined)?.role;
-        if (!isAdministratorRole(role)) {
+        if (!isAdministratorRole(sessionUser.role)) {
           await authClient.signOut();
           clearAuthToken();
           setError("This account does not have administrator access. No role was changed.");
@@ -362,7 +455,10 @@ function LoginFormContent() {
           return;
         }
       }
-      router.replace(returnTo);
+      const destination = adminLogin
+        ? explicitReturnTo ? returnTo : "/dashboard"
+        : getMarketplaceDestination(sessionUser, returnTo, explicitReturnTo);
+      router.replace(destination);
       router.refresh();
     } catch (caught) {
       setError(getErrorMessage(caught));
@@ -372,7 +468,7 @@ function LoginFormContent() {
   }
 
   async function signInWithGoogle() {
-    if (googleBusy || busy) return;
+    if (googleBusy || busy || completeAdminOAuth) return;
     setError("");
     clearAuthToken();
     setGoogleBusy(true);
@@ -389,43 +485,62 @@ function LoginFormContent() {
     }
   }
 
-  const audienceOptions: Array<{ id: LoginAudience; label: string; icon: ReactNode }> = [
-    { id: "buyer", label: "Buyer Login", icon: <UserRound aria-hidden="true" size={14} /> },
-    { id: "seller", label: "Seller Login", icon: <BadgeCheck aria-hidden="true" size={14} /> },
-    { id: "admin", label: "Administrative Login", icon: <ShieldCheck aria-hidden="true" size={14} /> },
-  ];
-
   return (
-    <AuthShell mode="login">
-      <div aria-label="Choose login type" className="mb-2.5 grid grid-cols-1 gap-1.5 rounded-[0.8rem] border border-border-soft bg-ivory/70 p-1.5 sm:grid-cols-3">
-        {audienceOptions.map((option) => (
-          <button
-            aria-pressed={audience === option.id}
-            className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[0.58rem] border px-2.5 py-2 text-[0.66rem] font-extrabold transition ${
-              audience === option.id
-                ? "border-gold/50 bg-cream text-forest shadow-[0_3px_9px_rgb(7_59_49/7%)] dark:text-emerald"
-                : "border-transparent text-muted hover:text-forest dark:hover:text-emerald"
-            }`}
-            key={option.id}
-            onClick={() => {
-              setError("");
-              router.replace(audienceHref(option.id));
-            }}
-            type="button"
-          >
-            {option.icon}
-            {option.label}
-          </button>
-        ))}
+    <AuthShell mode="login" registerHref={registerHref}>
+      <div aria-label="Choose login option" className="mb-5 grid gap-3 sm:grid-cols-2" role="group">
+        <button
+          aria-pressed={!adminLogin}
+          className={`flex items-center gap-3 rounded-[1rem] border p-3.5 text-left transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-wait disabled:opacity-65 ${
+            !adminLogin
+              ? "border-gold/70 bg-base-200 shadow-[0_8px_22px_rgb(7_59_49/8%)]"
+              : "border-border-soft bg-base-100 hover:border-emerald/40"
+          }`}
+          disabled={busy || googleBusy || completeAdminOAuth}
+          onClick={() => selectOption("marketplace")}
+          type="button"
+        >
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[0.75rem] transition ${!adminLogin ? "bg-emerald text-base-100" : "bg-base-200 text-muted"}`}>
+            <UserRound aria-hidden="true" size={19} />
+          </span>
+          <span className="grid min-w-0 gap-0.5">
+            <span className={`text-[0.78rem] font-extrabold ${!adminLogin ? "text-base-content" : "text-muted"}`}>
+              Buyer / Seller
+            </span>
+            <span className="text-[0.65rem] leading-[1.4] text-muted">
+              Shop, sell &amp; manage orders
+            </span>
+          </span>
+        </button>
+        <button
+          aria-pressed={adminLogin}
+          className={`flex items-center gap-3 rounded-[1rem] border p-3.5 text-left transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-wait disabled:opacity-65 ${
+            adminLogin
+              ? "border-gold/70 bg-base-200 shadow-[0_8px_22px_rgb(7_59_49/8%)]"
+              : "border-border-soft bg-base-100 hover:border-emerald/40"
+          }`}
+          disabled={busy || googleBusy || completeAdminOAuth}
+          onClick={() => selectOption("admin")}
+          type="button"
+        >
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[0.75rem] transition ${adminLogin ? "bg-emerald text-base-100" : "bg-base-200 text-muted"}`}>
+            <ShieldCheck aria-hidden="true" size={19} />
+          </span>
+          <span className="grid min-w-0 gap-0.5">
+            <span className={`text-[0.78rem] font-extrabold ${adminLogin ? "text-base-content" : "text-muted"}`}>
+              Administrative Login
+            </span>
+            <span className="text-[0.65rem] leading-[1.4] text-muted">
+              Official ID verification
+            </span>
+          </span>
+        </button>
       </div>
-      <p className="mb-3 mt-0 text-[0.65rem] leading-[1.55] text-muted">
+      <p className="mb-4 mt-0 text-[0.68rem] leading-[1.55] text-muted">
         {adminLogin
-          ? "Sign in with your existing administrator account and Official ID. SellKoro verifies administrator access and Official ID on the server; this option cannot grant an admin role."
-          : audience === "seller"
-            ? "Use your existing approved seller account. Seller status is verified from the server; this login cannot promote a buyer account."
-            : "Use your existing buyer account to shop and manage orders."}
+          ? "Sign in with your existing administrator account and Official ID. Access is verified on the server; this form cannot grant an admin role."
+          : "One secure sign-in for buyers and approved sellers. Your access is determined by your existing SellKoro account."}
       </p>
-      <form className="grid gap-4" onSubmit={submit}>
+      <form aria-busy={busy} className="grid gap-4" onSubmit={submit}>
         {error ? <p className="m-0 rounded-[0.75rem] border border-error/40 bg-error/10 px-3.5 py-3 text-[0.73rem] font-bold leading-[1.5] text-error" role="alert">{error}</p> : null}
         {completeAdminOAuth ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">Verifying administrator access…</p> : null}
         <EmailField onChange={setEmail} value={email} />
@@ -443,8 +558,9 @@ function LoginFormContent() {
             <InputFrame>
               <IdCard aria-hidden="true" className="shrink-0" size={17} />
               <input
+                aria-describedby="auth-official-id-hint"
                 autoComplete="off"
-                className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-charcoal outline-0 placeholder:text-muted/70"
+                className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-base-content outline-0 placeholder:text-muted/70"
                 id="auth-official-id"
                 maxLength={64}
                 minLength={4}
@@ -455,22 +571,30 @@ function LoginFormContent() {
                 value={officialId}
               />
             </InputFrame>
+            <span className="text-[0.65rem] leading-[1.45] text-muted" id="auth-official-id-hint">
+              Required only for administrative access. Verified against your administrator record.
+            </span>
           </FieldWrapper>
         ) : null}
         <button
-          className="mt-0.5 inline-flex min-h-[49px] items-center justify-center gap-2 rounded-[0.85rem] border border-emerald bg-[linear-gradient(135deg,#0c5947,#073b31)] px-4 text-[0.78rem] font-extrabold text-cream transition hover:-translate-y-px hover:shadow-[0_8px_18px_rgb(7_59_49/18%)] disabled:cursor-wait disabled:opacity-65"
-          disabled={busy}
+          className="mt-0.5 inline-flex min-h-[49px] items-center justify-center gap-2 rounded-[0.85rem] border border-emerald bg-emerald px-4 text-[0.78rem] font-extrabold text-base-100 transition hover:-translate-y-px hover:bg-emerald-light hover:shadow-[0_8px_18px_rgb(7_59_49/18%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-wait disabled:opacity-65"
+          disabled={busy || googleBusy || completeAdminOAuth}
           type="submit"
         >
           {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
-          {busy ? "Signing in..." : adminLogin ? "Log in as administrator" : audience === "seller" ? "Log in as seller" : "Log in as buyer"}
-          {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null}
+          {busy ? "Signing in..." : adminLogin ? "Log in as administrator" : "Log in"}
+          {/* {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null} */}
         </button>
       </form>
       {googleAuthEnabled && !adminLogin ? (
         <AlternativeAuth>
           <GoogleButton busy={googleBusy || busy} onClick={() => void signInWithGoogle()} />
         </AlternativeAuth>
+      ) : null}
+      {!adminLogin && !googleAuthEnabled ? (
+        <p className="mt-4 mb-0 text-center text-[0.66rem] leading-[1.5] text-muted">
+          Google sign-in is not enabled for this environment.
+        </p>
       ) : null}
     </AuthShell>
   );
@@ -492,6 +616,7 @@ export function RegistrationForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || googleBusy) return;
     setError("");
     setSuccess("");
 
@@ -552,7 +677,7 @@ export function RegistrationForm() {
 
   return (
     <AuthShell mode="register">
-      <form className="grid gap-4" onSubmit={submit}>
+      <form aria-busy={busy} className="grid gap-4" onSubmit={submit}>
         {error ? <p className="m-0 rounded-[0.75rem] border border-error/40 bg-error/10 px-3.5 py-3 text-[0.73rem] font-bold leading-[1.5] text-error" role="alert">{error}</p> : null}
         {success ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">{success}</p> : null}
         <FieldWrapper id="auth-name" label="Full name">
@@ -560,7 +685,7 @@ export function RegistrationForm() {
             <UserRound aria-hidden="true" className="shrink-0" size={17} />
             <input
               autoComplete="name"
-              className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-charcoal outline-0 placeholder:text-muted/70"
+              className="min-h-[45px] min-w-0 w-full bg-transparent text-[0.8rem] text-base-content outline-0 placeholder:text-muted/70"
               id="auth-name"
               maxLength={120}
               minLength={2}
@@ -576,6 +701,7 @@ export function RegistrationForm() {
           autoComplete="new-password"
           id="auth-password"
           label="Password"
+          minLength={8}
           onChange={setPassword}
           onToggle={() => setPasswordVisible((value) => !value)}
           value={password}
@@ -586,22 +712,23 @@ export function RegistrationForm() {
           error={confirmation && confirmation !== password ? "The passwords do not match." : undefined}
           id="auth-confirm-password"
           label="Confirm password"
+          minLength={8}
           onChange={setConfirmation}
           onToggle={() => setPasswordVisible((value) => !value)}
           value={confirmation}
           visible={passwordVisible}
         />
-        <p className="m-0 rounded-r-[0.6rem] border-l-[3px] border-gold bg-ivory px-3.5 py-3 text-[0.66rem] leading-[1.55] text-muted">
+        <p className="m-0 rounded-r-[0.6rem] border-l-[3px] border-gold bg-base-200 px-3.5 py-3 text-[0.66rem] leading-[1.55] text-muted">
           New accounts start with buyer access. Seller access requires a separate application and admin approval; registration cannot select or grant a role.
         </p>
         <button
-          className="inline-flex min-h-[49px] items-center justify-center gap-2 rounded-[0.85rem] border border-emerald bg-[linear-gradient(135deg,#0c5947,#073b31)] px-4 text-[0.78rem] font-extrabold text-cream transition hover:-translate-y-px hover:shadow-[0_8px_18px_rgb(7_59_49/18%)] disabled:cursor-wait disabled:opacity-65"
-          disabled={busy}
+          className="inline-flex min-h-[49px] items-center justify-center gap-2 rounded-[0.85rem] border border-emerald bg-emerald px-4 text-[0.78rem] font-extrabold text-base-100 transition hover:-translate-y-px hover:bg-emerald-light hover:shadow-[0_8px_18px_rgb(7_59_49/18%)] disabled:cursor-wait disabled:opacity-65"
+          disabled={busy || googleBusy}
           type="submit"
         >
           {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
           {busy ? "Creating account..." : "Create account"}
-          {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null}
+          {/* {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null} */}
         </button>
       </form>
       {googleAuthEnabled ? (
