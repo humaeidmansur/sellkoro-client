@@ -6,17 +6,19 @@ import { LogOut, Menu, X } from "lucide-react";
 import { ProfileAvatar } from "@/components/account/profile-avatar";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
+import { getSellDestination } from "@/lib/sell-navigation";
 
 const links = [
   { label: "Home", href: "/" },
   { label: "Browse products", href: "/products" },
   { label: "Categories", href: "/#categories" },
-  { label: "Shopping assistant", href: "/assistant" },
+  { label: "AI Assistant", href: "/assistant" },
 ];
 
 export function MobileNavigation() {
   const [open, setOpen] = useState(false);
-  const { user, isAuthenticated, isPending, signOut } = useAuth();
+  const { user, roles, sellerStatus, isAuthenticated, isPending, signOut } = useAuth();
+  const sellDestination = getSellDestination({ isAuthenticated, roles, sellerStatus });
 
   return (
     <div className="mobile-navigation">
@@ -44,6 +46,7 @@ export function MobileNavigation() {
                 <ProfileAvatar email={user?.email} image={user?.image} name={user?.name} />
                 {user?.name || "My account"}
               </Link>
+              <Link className="mobile-menu-sell" href={sellDestination} onClick={() => setOpen(false)}>Sell an item</Link>
               <button
                 onClick={async () => {
                   await signOut();
@@ -58,7 +61,7 @@ export function MobileNavigation() {
             <div className="mobile-menu-actions">
               <Link href="/login" onClick={() => setOpen(false)}>Log in</Link>
               <Link href="/register" onClick={() => setOpen(false)}>Create account</Link>
-              <Link className="mobile-menu-sell" href="/register" onClick={() => setOpen(false)}>Sell an item</Link>
+              <Link className="mobile-menu-sell" href={sellDestination} onClick={() => setOpen(false)}>Sell an item</Link>
             </div>
           ) : null}
         </nav>

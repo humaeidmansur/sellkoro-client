@@ -339,7 +339,9 @@ export function ProductDetails({ productId }: ProductDetailsProps) {
               </button>
             </div>
             <div className="purchase-modal-product-summary">
-              <MarketplaceImage alt={product.title} className="purchase-modal-product-image" src={mainImage} />
+              <div className="relative h-[58px] w-[58px] shrink-0 overflow-hidden rounded-lg bg-[var(--sk-ivory)]">
+                <MarketplaceImage alt={product.title} sizes="58px" src={mainImage} />
+              </div>
               <div><strong>{product.title}</strong><span>Unit price · {priceLabel(product)}</span></div>
             </div>
             <form className="purchase-form" onSubmit={(event) => void purchase(event)}>

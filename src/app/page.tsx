@@ -19,6 +19,7 @@ import { CategorySection } from "@/components/home/category-section";
 import { ProductSection } from "@/components/home/product-sections";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { SellCtaLink } from "@/components/layout/sell-cta-link";
 import { Container } from "@/components/ui/container";
 
 const buyerSteps = [
@@ -136,17 +137,17 @@ export default function HomePage() {
         <section aria-labelledby="hero-title" className="hero-section">
           <Container className="hero-grid">
             <div className="hero-copy">
-              <div className="hero-kicker"><span className="kicker-dot" />A community marketplace</div>
+              <div className="hero-kicker">A community marketplace</div>
               <h1 id="hero-title">Good finds.<br />Good people.<br /><span>Right nearby.</span></h1>
               <p className="hero-description">
                 Buy and sell quality pre-owned goods in your community. Find a new favorite,
                 or pass along something good.
               </p>
               <div className="hero-actions">
-                <Link className="primary-cta" href="/products">Explore Products <ArrowRight aria-hidden="true" size={17} /></Link>
-                <Link className="secondary-cta" href="/register">Start Selling</Link>
+                <Link className="primary-cta" href="/products">Explore Products </Link>
+                <SellCtaLink className="secondary-cta">Start Selling</SellCtaLink>
               </div>
-              <div className="hero-note"><span className="note-line" />A little more local. A little less waste.</div>
+              <div className="hero-note">A little more local. A little less waste.</div>
             </div>
             <CommunityArtwork />
           </Container>
@@ -180,7 +181,7 @@ export default function HomePage() {
               <div className="seller-journey-heading">
                 <span className="seller-journey-icon"><ShoppingBag aria-hidden="true" size={19} /></span>
                 <div><p className="eyebrow">For the next good owner</p><h3>Your seller journey</h3></div>
-                <Link href="/register">Become a seller <ArrowRight aria-hidden="true" size={15} /></Link>
+                <SellCtaLink>Become a seller <ArrowRight aria-hidden="true" size={15} /></SellCtaLink>
               </div>
               <ol className="seller-steps">
                 {sellerSteps.map((step) => <li key={step.number}><span>{step.number}</span><div><h4>{step.title}</h4><p>{step.description}</p></div></li>)}
@@ -215,7 +216,7 @@ export default function HomePage() {
             <p>Explore community listings or take the first step toward selling something good.</p>
             <div className="closing-actions">
               <Link className="closing-primary" href="/products">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
-              <Link className="closing-link" href="/register">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></Link>
+              <SellCtaLink className="closing-link">Become a seller <ArrowUpRight aria-hidden="true" size={15} /></SellCtaLink>
             </div>
           </Container>
         </section>

@@ -98,7 +98,7 @@ function statusTone(value: unknown): string {
   const normalized = typeof value === "string" ? value.toLowerCase() : "";
   if (["approved", "delivered", "paid", "active"].includes(normalized)) return "success";
   if (["pending", "unpaid", "processing", "confirmed", "shipped"].includes(normalized)) return "pending";
-  if (["rejected", "cancelled", "failed", "hidden"].includes(normalized)) return "danger";
+  if (["rejected", "cancelled", "failed", "expired", "hidden"].includes(normalized)) return "danger";
   return "neutral";
 }
 
