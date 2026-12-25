@@ -4,9 +4,13 @@ import type {
   PublicProductsResponse,
 } from "@/types/api";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8000"
-).replace(/\/+$/, "");
+// An explicitly empty NEXT_PUBLIC_API_URL means same-origin (Vercel rewrite
+// proxy); omitting it keeps the local development API origin.
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
+export const API_BASE_URL =
+  configuredApiUrl === undefined
+    ? "http://localhost:8000"
+    : configuredApiUrl.trim().replace(/\/+$/, "");
 
 export class ApiRequestError extends Error {
   readonly status?: number;
