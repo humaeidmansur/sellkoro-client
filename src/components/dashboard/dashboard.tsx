@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/account/profile-avatar";
 import { ProfilePicturePanel } from "@/components/account/profile-picture-panel";
+import { EditProfileForm } from "@/components/account/edit-profile-form";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { MarketplaceImage } from "@/components/shared/marketplace-image";
@@ -325,8 +326,8 @@ function DashboardContent({ role, section, detailId, resource, actionError, act,
   refresh: () => void; userName: string; userEmail: string; sellerStatus: string;
 }) {
   const rows = rowArray(resource);
-  if (section === "profile") return <div className="dashboard-profile"><article className="dashboard-panel"><h2>Account details</h2><dl className="dashboard-account-details"><div><dt>Name</dt><dd>{userName}</dd></div><div><dt>Email</dt><dd>{userEmail || "Not provided"}</dd></div></dl></article><ProfilePicturePanel /></div>;
-  if (section === "settings") return <article className="dashboard-panel"><h2>Account settings</h2><p>Authentication and profile updates are managed by your existing Better Auth account.</p><p>New profile picture uploads are not persisted because the backend has no image-storage endpoint.</p><Link className="dashboard-button dashboard-button-subtle" href="/account">Open account details</Link></article>;
+  if (section === "profile") return <div className="dashboard-profile"><article className="dashboard-panel"><h2>Account details</h2><dl className="dashboard-account-details"><div><dt>Name</dt><dd>{userName}</dd></div><div><dt>Email</dt><dd>{userEmail || "Not provided"}</dd></div></dl></article><ProfilePicturePanel /><EditProfileForm /></div>;
+  if (section === "settings") return <article className="dashboard-panel"><h2>Account settings</h2><p>Authentication is managed by your existing Better Auth account.</p><p>Profile display name is updated with Edit Profile; profile pictures use the profile picture panel.</p><Link className="dashboard-button dashboard-button-subtle" href="/account">Open account details</Link></article>;
   if (section === "application" && role === "buyer") return <SellerApplicationPanel refresh={refresh} />;
   if (section === "listings" && role === "seller") return <SellerListingSection />;
   if (section === "users" && role === "admin") return <EmptyState title="User management is not supported" description="The backend exposes user counts and analytics, but no user-list or account-management endpoints." />;

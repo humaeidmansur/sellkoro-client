@@ -347,6 +347,7 @@ function LoginFormContent() {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const adminLogin = option === "admin";
   const registerHref = explicitReturnTo
@@ -367,6 +368,13 @@ function LoginFormContent() {
     setError("");
     setOfficialId("");
     window.history.replaceState(null, "", loginUrl(next));
+  }
+
+  function switchToAdminLogin() {
+    setOption("admin");
+    setOfficialId("");
+    setNotice("This account is an administrator. The form switched to Administrative Login; please enter your Official ID.");
+    window.history.replaceState(null, "", loginUrl("admin"));
   }
 
   useEffect(() => {
@@ -433,6 +441,13 @@ function LoginFormContent() {
         await authClient.signOut();
         clearAuthToken();
         setError("Your session could not be verified. Please try again.");
+        return;
+      }
+      if (!adminLogin && isAdministratorRole(sessionUser.role)) {
+        // Using the admin email on the Buyer / Seller form automatically
+        // switches to the Administrative Login option, which requires the
+        // Official ID verification below.
+        switchToAdminLogin();
         return;
       }
       if (adminLogin) {
@@ -543,6 +558,7 @@ function LoginFormContent() {
       <form aria-busy={busy} className="grid gap-4" onSubmit={submit}>
         {error ? <p className="m-0 rounded-[0.75rem] border border-error/40 bg-error/10 px-3.5 py-3 text-[0.73rem] font-bold leading-[1.5] text-error" role="alert">{error}</p> : null}
         {completeAdminOAuth ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">Verifying administrator access…</p> : null}
+        {notice ? <p className="m-0 rounded-[0.75rem] border border-gold/40 bg-gold/10 px-3.5 py-3 text-[0.73rem] font-bold text-gold" role="status">{notice}</p> : null}
         <EmailField onChange={setEmail} value={email} />
         <PasswordField
           autoComplete="current-password"

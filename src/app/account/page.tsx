@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, LogOut, ShieldCheck } from "lucide-react";
 import { ProfilePicturePanel } from "@/components/account/profile-picture-panel";
+import { EditProfileForm } from "@/components/account/edit-profile-form";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
@@ -30,6 +31,7 @@ function AccountContent() {
             <h1>Welcome, {user?.name || "neighbor"}.</h1>
             <p className="account-intro">You&apos;re signed in to your SellKoro account.</p>
             <ProfilePicturePanel />
+            <EditProfileForm />
             <dl className="account-details">
               <div><dt>Email</dt><dd>{user?.email}</dd></div>
               <div><dt>Account access</dt><dd>{roles.length ? roles.join(", ") : "user"}</dd></div>
