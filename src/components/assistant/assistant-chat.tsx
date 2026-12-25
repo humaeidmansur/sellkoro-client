@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useAuth } from "@/hooks/use-auth";
 import { authenticatedFetch, AuthTokenError } from "@/lib/auth-token";
 import { getPublicProductById } from "@/lib/api";
+import { MarkdownMessage, stripInternalIds } from "@/components/assistant/markdown-message";
 import type { PublicProduct } from "@/types/api";
 import type { AssistantChatResponse, AssistantRecommendation } from "@/types/assistant";
 
@@ -116,59 +117,90 @@ export function AssistantChat() {
   }
 
   return (
-    <div className="assistant-shell">
-      <div className="assistant-layout">
-        <aside className="assistant-aside">
-          <p className="section-kicker">SellKoro AI</p>
-          <h1>Shopping assistant</h1>
-          <p>Ask for products by budget, category, condition, or need. Recommendations are grounded in real approved SellKoro listings.</p>
-          <div className="assistant-suggestions">
+    <div className="mx-auto w-full max-w-[1280px] px-4 pt-8 pb-12 sm:px-6 lg:px-8">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <aside className="py-2 lg:py-4">
+          <p className="text-[0.7rem] font-bold tracking-[0.16em] text-primary uppercase">SellKoro AI</p>
+          <h1 className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.1] font-bold text-base-content">Shopping assistant</h1>
+          <p className="mt-3 max-w-[34rem] text-[0.875rem] leading-[1.75] text-base-content/70">
+            Ask for products by budget, category, condition, or need. Recommendations are grounded in real approved SellKoro listings.
+          </p>
+          <div className="my-5 flex flex-wrap gap-2.5">
             {SUGGESTIONS.map((suggestion) => (
-              <button key={suggestion} type="button" className="assistant-suggestion" disabled={loading || !isAuthenticated} onClick={() => void send(suggestion)}>
-                <Sparkles aria-hidden="true" size={14} />
+              <button
+                className="inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-200 px-3.5 py-2 text-[0.8rem] font-medium text-base-content transition-colors hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-55"
+                disabled={loading || !isAuthenticated}
+                key={suggestion}
+                onClick={() => void send(suggestion)}
+                type="button"
+              >
+                <Sparkles aria-hidden="true" className="text-accent" size={14} />
                 <span>{suggestion}</span>
               </button>
             ))}
           </div>
-          <p className="assistant-note">The assistant can help you discover listings, but prices and availability come from actual product records.</p>
+          <p className="border-t border-base-300 pt-4 text-[0.78rem] leading-[1.6] text-base-content/65">
+            The assistant can help you discover listings, but prices and availability come from actual product records.
+          </p>
         </aside>
 
-        <section className="assistant-chat" aria-label="Shopping assistant conversation">
-          <div className="assistant-chat-header">
-            <div>
-              <p className="assistant-chat-title"><Bot aria-hidden="true" size={18} /> SellKoro Assistant</p>
-              <p className="assistant-chat-subtitle">Conversational shopping help, grounded in real listings.</p>
+        <section aria-label="Shopping assistant conversation" className="min-w-0 overflow-hidden rounded-2xl border border-base-300 bg-base-200">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-base-300 bg-base-200 px-4 py-4 sm:px-5">
+            <div className="min-w-0">
+              <p className="m-0 flex items-center gap-2 text-[0.95rem] font-bold text-primary">
+                <Bot aria-hidden="true" size={18} /> SellKoro Assistant
+              </p>
+              <p className="mt-1 mb-0 text-[0.8rem] text-base-content/65">Conversational shopping help, grounded in real listings.</p>
             </div>
-            <button type="button" className="assistant-clear" onClick={clearConversation} disabled={loading || messages.length <= 1}>
+            <button
+              className="inline-flex items-center gap-1.5 rounded-lg border border-base-300 bg-transparent px-3 py-2 text-[0.76rem] font-medium text-base-content/70 transition-colors hover:border-primary/40 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={loading || messages.length <= 1}
+              onClick={clearConversation}
+              type="button"
+            >
               <RotateCcw aria-hidden="true" size={14} /> Clear
             </button>
           </div>
 
           {!isPending && !isAuthenticated ? (
-            <div className="assistant-auth-gate">
+            <div className="grid gap-3 px-4 pt-4 sm:px-5">
               <EmptyState title="Sign in to use the assistant" description="The shopping assistant uses your authenticated SellKoro session to protect the AI endpoint and enforce rate limits." />
-              <Link className="btn-market-primary assistant-signin" href={`/login?returnTo=${encodeURIComponent(pathname || "/assistant")}`}>Sign in</Link>
+              <Link className="btn-market-primary w-fit no-underline" href={`/login?returnTo=${encodeURIComponent(pathname || "/assistant")}`}>Sign in</Link>
             </div>
           ) : null}
 
-          <div className="assistant-messages" ref={listRef} aria-live="polite">
+          <div aria-live="polite" className="grid max-h-[min(62vh,720px)] min-h-[360px] gap-5 overflow-y-auto bg-base-100/60 p-4 sm:p-5" ref={listRef}>
             {messages.map((message) => (
-              <div key={message.id} className={`assistant-message is-${message.role}${message.status === "error" ? " is-error" : ""}`}>
-                <div className="assistant-message-bubble">
-                  <p className="assistant-message-role">{message.role === "user" ? "You" : "SellKoro Assistant"}</p>
-                  <p className="assistant-message-text">{message.text}</p>
+              <div className={`flex w-full flex-col gap-3 ${message.role === "user" ? "items-end" : "items-start"}`} key={message.id}>
+                <div
+                  className={`w-full max-w-[min(760px,100%)] rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 ${
+                    message.role === "user"
+                      ? "rounded-br-sm border-primary bg-primary text-primary-content"
+                      : message.status === "error"
+                        ? "rounded-bl-sm border-error/40 bg-error/10 text-base-content"
+                        : "rounded-bl-sm border-base-300 bg-base-100 text-base-content"
+                  }`}
+                >
+                  <p className={`m-0 mb-2 text-[0.68rem] font-bold tracking-[0.08em] uppercase ${message.role === "user" ? "text-primary-content/80" : "text-base-content/60"}`}>
+                    {message.role === "user" ? "You" : "SellKoro Assistant"}
+                  </p>
+                  {message.role === "assistant" && !message.status ? (
+                    <MarkdownMessage text={message.text} />
+                  ) : (
+                    <p className="m-0 text-[0.875rem] leading-[1.7] break-words whitespace-pre-wrap">{stripInternalIds(message.text)}</p>
+                  )}
                 </div>
                 {message.products?.length ? (
-                  <div className="assistant-products">
-                    {message.products.map((product) => <ProductCard key={product.id || product._id || product.title} product={product} label="Recommended" />)}
+                  <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {message.products.map((product) => <ProductCard key={product.id || product._id || product.title} label="Recommended" product={product} />)}
                   </div>
                 ) : null}
               </div>
             ))}
             {loading ? (
-              <div className="assistant-message is-assistant">
-                <div className="assistant-message-bubble assistant-loading">
-                  <LoaderCircle aria-hidden="true" className="auth-spinner" size={16} />
+              <div className="flex w-full flex-col items-start">
+                <div className="inline-flex items-center gap-2.5 rounded-2xl rounded-bl-sm border border-base-300 bg-base-100 px-4 py-3 text-[0.85rem] text-base-content/70">
+                  <LoaderCircle aria-hidden="true" className="auth-spinner text-primary" size={16} />
                   <span>Finding the best matching listings…</span>
                 </div>
               </div>
@@ -176,30 +208,30 @@ export function AssistantChat() {
           </div>
 
           {error ? (
-            <div className="assistant-error-row">
+            <div className="grid gap-3 border-t border-base-300 px-4 py-4 sm:px-5">
               <ErrorState title="Assistant unavailable" message={error} />
-              {retryText ? <Button type="button" variant="outline" onClick={() => void send(retryText)} disabled={loading}>Try again</Button> : null}
+              {retryText ? <Button disabled={loading} onClick={() => void send(retryText)} type="button" variant="outline">Try again</Button> : null}
             </div>
           ) : null}
 
-          <form className="assistant-compose" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+          <form className="border-t border-base-300 bg-base-200 px-4 py-4 sm:px-5" onSubmit={(event) => { event.preventDefault(); void send(); }}>
             <label className="sr-only" htmlFor="assistant-message">Message the shopping assistant</label>
             <textarea
-              id="assistant-message"
-              className="assistant-input"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder={isAuthenticated ? "Describe what you're looking for…" : "Sign in to start chatting"}
-              rows={2}
-              maxLength={2000}
+              className="min-h-[84px] w-full resize-y rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-[0.9rem] text-base-content placeholder:text-base-content/50 focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:cursor-not-allowed disabled:opacity-70"
               disabled={loading || !isAuthenticated || isPending}
+              id="assistant-message"
+              maxLength={2000}
+              onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (canSend) void send(); }
               }}
+              placeholder={isAuthenticated ? "Describe what you're looking for…" : "Sign in to start chatting"}
+              rows={2}
+              value={input}
             />
-            <div className="assistant-compose-actions">
-              <span className="assistant-compose-hint">Enter to send, Shift+Enter for a new line.</span>
-              <button type="submit" className="btn-market-primary assistant-send" disabled={!canSend || !isAuthenticated || isPending}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[0.74rem] text-base-content/60">Enter to send, Shift+Enter for a new line.</span>
+              <button className="btn-market-primary inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-0 px-4 text-[0.82rem] font-semibold disabled:cursor-not-allowed disabled:opacity-55" disabled={!canSend || !isAuthenticated || isPending} type="submit">
                 {loading ? <LoaderCircle aria-hidden="true" className="auth-spinner" size={16} /> : <Send aria-hidden="true" size={16} />}
                 <span>Send</span>
               </button>

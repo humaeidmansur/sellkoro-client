@@ -64,7 +64,7 @@ export function Footer() {
             <p>Community updates and contact options are coming soon.</p>
             <span className="footer-social-note">
               <Camera aria-hidden="true" size={15} />
-              Social channels not configured
+              Social media links are coming soon.
             </span>
           </div>
         </div>

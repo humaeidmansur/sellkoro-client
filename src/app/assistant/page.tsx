@@ -12,7 +12,7 @@ export default function AssistantPage() {
   return (
     <>
       <Header />
-      <main className="assistant-page">
+      <main className="min-h-[calc(100vh-80px)] bg-base-100">
         <AssistantChat />
       </main>
       <Footer />

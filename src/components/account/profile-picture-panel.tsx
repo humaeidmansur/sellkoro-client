@@ -6,7 +6,7 @@ import { ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { ProfileAvatar } from "@/components/account/profile-avatar";
 import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/hooks/use-auth";
-import { authenticatedFetch } from "@/lib/auth-token";
+import { authenticatedFetch, AuthTokenError } from "@/lib/auth-token";
 
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
@@ -84,6 +84,8 @@ export function ProfilePicturePanel() {
     setMessage("");
     setRemoving(true);
     try {
+      const cleanup = await authenticatedFetch("/uploads/profile", { method: "DELETE" });
+      if (cleanup.status === 401) throw new AuthTokenError("Your session has expired. Please sign in again.");
       const result = await authClient.updateUser({ image: null });
       if (result.error) {
         setError(result.error.message || "The profile picture could not be removed.");

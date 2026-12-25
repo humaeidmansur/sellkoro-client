@@ -42,14 +42,35 @@ async function requestJson<T>(
     throw new ApiRequestError("Could not reach the SellKoro API.");
   }
 
+  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  const isJson = contentType.includes("json") || contentType.includes("+json");
   let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
+
+  if (isJson) {
+    try {
+      payload = await response.json();
+    } catch {
+      if (!response.ok) {
+        throw new ApiRequestError(
+          `SellKoro API request failed with status ${response.status}.`,
+          response.status,
+        );
+      }
+      throw new ApiRequestError("SellKoro API returned an unreadable response.");
+    }
+  } else {
+    const body = await response.text().catch(() => "");
+    const looksLikeHtml =
+      /<\s*!doctype\s+html/i.test(body) || /<\s*html[\s>]/i.test(body);
     if (!response.ok) {
       throw new ApiRequestError(
         `SellKoro API request failed with status ${response.status}.`,
         response.status,
+      );
+    }
+    if (looksLikeHtml) {
+      throw new ApiRequestError(
+        "SellKoro API returned a web page instead of product data. Please try again.",
       );
     }
     throw new ApiRequestError("SellKoro API returned an unreadable response.");
