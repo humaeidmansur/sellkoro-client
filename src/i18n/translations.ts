@@ -82,7 +82,7 @@ const en = {
   "footer.bottomNote": "Local, and made with care.",
 
   "home.kicker": "A community marketplace",
-  "home.titleGoodFinds": "Hello!",
+  "home.titleGoodFinds": "Hello",
   "home.titleGoodPeople": "Welcome to",
   "home.titleRightNearby": "SellKoro marketplace!",
   "home.description": "Give quality products a new home in your community, or find the product you’ve been looking for in our marketplace.",

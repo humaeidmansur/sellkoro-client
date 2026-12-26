@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -150,11 +150,11 @@ export default function HomePage() {
             </div>
             <div className="hero-visual" aria-label="SellKoro marketplace welcome illustration">
               <div aria-hidden="true" className="hero-visual-glow" />
-              <div aria-hidden="true" className="hero-visual-ring" />
-              <div aria-hidden="true" className="hero-visual-inner-ring" />
-              <div aria-hidden="true" className="hero-visual-backdrop">
+              {/* <div aria-hidden="true" className="hero-visual-ring" /> */}
+              {/* <div aria-hidden="true" className="hero-visual-inner-ring" /> */}
+              {/* <div aria-hidden="true" className="hero-visual-backdrop">
                 <span className="hero-visual-highlight" />
-              </div>
+              </div> */}
 
               <svg aria-hidden="true" className="hero-visual-platform" viewBox="0 0 100 100" fill="none">
                 <defs>
