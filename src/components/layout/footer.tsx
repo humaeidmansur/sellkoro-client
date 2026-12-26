@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -8,42 +10,43 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { Container } from "@/components/ui/container";
-
-const linkGroups = [
-  {
-    title: "Marketplace",
-    links: [
-        { label: "Browse products", href: "/products" },
-      { label: "Categories", href: "/#categories" },
-      { label: "How it works", href: "/#how-it-works" },
-    ],
-  },
-  {
-    title: "Your SellKoro",
-    links: [
-      { label: "Create an account", href: "/register" },
-      { label: "Log in", href: "/login" },
-      { label: "Become a seller", href: "/register" },
-    ],
-  },
-];
+import { useI18n } from "@/i18n/LanguageProvider";
 
 export function Footer() {
+  const { t } = useI18n();
+  const linkGroups = [
+    {
+      title: t("footer.marketplace"),
+      links: [
+        { label: t("footer.browseProducts"), href: "/products" },
+        { label: t("footer.categories"), href: "/#categories" },
+        { label: t("footer.howItWorks"), href: "/#how-it-works" },
+      ],
+    },
+    {
+      title: t("footer.yourSellKoro"),
+      links: [
+        { label: t("footer.createAccount"), href: "/register" },
+        { label: t("footer.logIn"), href: "/login" },
+        { label: t("footer.becomeSeller"), href: "/register" },
+      ],
+    },
+  ];
+
   return (
     <footer className="market-footer">
       <Container>
         <div className="footer-main">
           <div className="footer-brand-column">
-            <Link aria-label="SellKoro home" href="/">
+            <Link aria-label={t("nav.brandHome")} href="/">
               <BrandMark compact />
             </Link>
             <p>
-              Discover, buy and sell pre-owned products in your community.
-              Good things deserve another go.
+              {t("footer.brandTagline")} {t("footer.brandNote")}
             </p>
             <span className="footer-community-note">
               <UsersRound aria-hidden="true" size={16} />
-              Made for good finds and good neighbors
+              {t("footer.communityNote")}
             </span>
           </div>
 
@@ -60,18 +63,19 @@ export function Footer() {
           ))}
 
           <div className="footer-contact">
-            <h2>Stay in the loop</h2>
-            <p>Community updates and contact options are coming soon.</p>
+            <h2>{t("footer.stayInLoop")}</h2>
+            <p>{t("footer.updates")}</p>
             <span className="footer-social-note">
               <Camera aria-hidden="true" size={15} />
-              Social media links are coming soon.
+              {t("footer.socialNote")}
             </span>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} SellKoro</span>
+          <span>{t("footer.copyright").replace("{year}", String(new Date().getFullYear()))}</span>
           <span className="footer-made-with">
-            A little more local, with <Heart aria-label="care" size={13} />.
+            {t("footer.bottomNote")}
+            <Heart aria-label="care" size={13} />
           </span>
           <span className="footer-bag-mark">
             <ShoppingBag aria-hidden="true" size={16} />

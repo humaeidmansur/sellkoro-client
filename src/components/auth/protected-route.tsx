@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CircleAlert, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -19,6 +20,7 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
   const { roles, isAuthenticated, isPending, sellerStatus, error } = useAuth();
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function ProtectedRoute({
     return (
       <main aria-live="polite" className="auth-gate">
         <LoaderCircle aria-hidden="true" className="auth-spinner" size={27} />
-        <p>Checking your SellKoro session…</p>
+        <p>{t("gate.checkingSession")}</p>
       </main>
     );
   }
@@ -44,8 +46,8 @@ export function ProtectedRoute({
     return (
       <main aria-live="polite" className="auth-gate">
         {error ? <CircleAlert aria-hidden="true" size={24} /> : <LoaderCircle aria-hidden="true" className="auth-spinner" size={27} />}
-        <p>{error ? "Your session could not be checked. Please sign in again." : "Taking you to sign in…"}</p>
-        <Link href="/login">Go to login</Link>
+        <p>{error ? t("gate.sessionCheckError") : t("gate.takingToSignIn")}</p>
+        <Link href="/login">{t("gate.goToLogin")}</Link>
       </main>
     );
   }
@@ -57,13 +59,13 @@ export function ProtectedRoute({
     return (
       <main className="auth-gate auth-gate-denied">
         <ShieldCheck aria-hidden="true" size={27} />
-        <h1>Access not available</h1>
+        <h1>{t("gate.accessUnavailable")}</h1>
         <p>
           {requireApprovedSeller
-            ? "Seller features are available after your seller application is approved."
-            : "Your account does not have permission to view this area."}
+            ? t("gate.sellerRequiresApproval")
+            : t("gate.noPermission")}
         </p>
-        <Link href="/account">Return to your account</Link>
+        <Link href="/account">{t("gate.returnToAccount")}</Link>
       </main>
     );
   }

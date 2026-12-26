@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicResource } from "@/hooks/use-public-resource";
+import { useI18n } from "@/i18n/LanguageProvider";
 import { getPublicProducts } from "@/lib/api";
 import type { PublicProductsResponse } from "@/types/api";
 
@@ -28,6 +29,7 @@ interface ProductSectionProps {
 }
 
 export function ProductSection({ featured = false }: ProductSectionProps) {
+  const { t } = useI18n();
   const loadProducts = useCallback(
     (signal: AbortSignal) =>
       getPublicProducts({ featured, limit: 8, signal }),
@@ -36,12 +38,12 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
 
   const resource = usePublicResource<PublicProductsResponse>(loadProducts);
   const sectionId = featured ? "featured-products" : "recent-products";
-  const title = featured ? "Featured listings" : "Recently listed";
-  const eyebrow = featured ? "Picked from the community" : "Just added";
+  const title = featured ? t("products.featuredTitle") : t("products.recentTitle");
+  const eyebrow = featured ? t("products.featuredEyebrow") : t("products.recentEyebrow");
 
   const description = featured
-    ? "Standout pre-owned finds, listed by the community."
-    : "Fresh listings from the SellKoro community.";
+    ? t("products.featuredDescription")
+    : t("products.recentDescription");
 
   return (
     <section
@@ -67,13 +69,13 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
           </div>
 
           <Link className="section-link" href="/products">
-            View all products <ArrowRight aria-hidden="true" size={16} />
+            {t("products.viewAll")} <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </div>
 
         {resource.status === "loading" ? (
           <div
-            aria-label={`Loading ${title.toLowerCase()}`}
+            aria-label={`${t("common.loading")} ${title}`}
             className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
             role="status"
           >
@@ -85,8 +87,8 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
 
         {resource.status === "error" ? (
           <ErrorState
-            message={`${resource.error.message} ${title} will appear when the marketplace API is available.`}
-            title={`${title} are unavailable right now`}
+            message={t("products.errorMessage", { message: resource.error.message, title })}
+            title={t("products.errorTitle", { title })}
           />
         ) : null}
 
@@ -94,11 +96,11 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
           <EmptyState
             description={
               featured
-                ? "There are no featured public listings yet. New listings will appear here after they are approved and featured."
-                : "There are no public listings to show yet. Approved listings will appear here when the community posts them."
+                ? t("products.emptyFeaturedDescription")
+                : t("products.emptyRecentDescription")
             }
             icon={<Sparkles aria-hidden="true" size={22} />}
-            title={featured ? "No featured listings yet" : "No recent listings yet"}
+            title={featured ? t("products.emptyFeaturedTitle") : t("products.emptyRecentTitle")}
           />
         ) : null}
 
@@ -107,7 +109,7 @@ export function ProductSection({ featured = false }: ProductSectionProps) {
             {resource.data.data.slice(0, 4).map((product, index) => (
               <ProductCard
                 key={product.id ?? product._id ?? `${product.title}-${index}`}
-                label={featured ? "Featured" : undefined}
+                label={featured ? t("products.featuredLabel") : undefined}
                 product={product}
               />
             ))}

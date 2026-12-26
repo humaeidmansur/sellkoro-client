@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/hooks/use-auth";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 export function EditProfileForm() {
+  const { t } = useI18n();
   const { user, refetch } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [message, setMessage] = useState("");
@@ -21,7 +23,7 @@ export function EditProfileForm() {
     event.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2 || trimmed.length > 120) {
-      setError("Please enter a display name between 2 and 120 characters.");
+      setError(t("editProfile.nameError"));
       return;
     }
     setBusy(true);
@@ -29,11 +31,11 @@ export function EditProfileForm() {
     setMessage("");
     try {
       const result = await authClient.updateUser({ name: trimmed });
-      if (result.error) throw new Error(result.error.message || "The profile could not be updated.");
+      if (result.error) throw new Error(result.error.message || t("editProfile.profileError"));
       await refetch();
-      setMessage("Your profile was updated.");
+      setMessage(t("editProfile.profileMessage"));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The profile could not be updated.");
+      setError(caught instanceof Error ? caught.message : t("editProfile.profileError"));
     } finally {
       setBusy(false);
     }
@@ -43,9 +45,9 @@ export function EditProfileForm() {
     <section aria-labelledby="edit-profile-title" className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-[0_8px_22px_rgb(7_59_49/6%)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="edit-profile-title" className="m-0 text-[1rem] font-bold text-base-content">Edit Profile</h2>
+          <h2 id="edit-profile-title" className="m-0 text-[1rem] font-bold text-base-content">{t("editProfile.title")}</h2>
           <p className="mt-1 mb-0 text-[0.76rem] leading-[1.55] text-base-content/70">
-            Update your display name. Email and account access are managed securely.
+            {t("editProfile.description")}
           </p>
         </div>
         <button
@@ -54,12 +56,12 @@ export function EditProfileForm() {
           onClick={startEdit}
           type="button"
         >
-          Edit profile
+          {t("editProfile.editButton")}
         </button>
       </div>
       <form className="mt-4 grid gap-3" onSubmit={(event) => { void save(event); }}>
         <div className="grid min-w-0 gap-1.5">
-          <label className="text-[0.72rem] font-bold text-base-content" htmlFor="edit-profile-name">Display name</label>
+          <label className="text-[0.72rem] font-bold text-base-content" htmlFor="edit-profile-name">{t("editProfile.nameLabel")}</label>
           <input
             autoComplete="name"
             className="min-h-[45px] w-full rounded-[0.85rem] border border-border-soft bg-base-200 px-3.5 text-[0.8rem] text-base-content outline-0 placeholder:text-base-content/50 focus:border-primary focus:outline-2 focus:outline-primary/20"
@@ -76,7 +78,7 @@ export function EditProfileForm() {
           disabled={busy}
           type="submit"
         >
-          {busy ? "Saving…" : "Save profile"}
+          {busy ? t("editProfile.saving") : t("editProfile.save")}
         </button>
       </form>
     </section>

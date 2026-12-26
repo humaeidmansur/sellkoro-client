@@ -1,12 +1,18 @@
+"use client";
+
+import { useI18n } from "@/i18n/LanguageProvider";
+
 interface LoadingSpinnerProps {
   label?: string;
   className?: string;
 }
 
 export function LoadingSpinner({
-  label = "Loading",
+  label,
   className = "",
 }: LoadingSpinnerProps) {
+  const { t } = useI18n();
+  const text = label ?? t("ui.loading");
   return (
     <span
       className={`inline-flex items-center gap-3 text-sm font-bold text-forest ${className}`.trim()}
@@ -14,7 +20,7 @@ export function LoadingSpinner({
       aria-live="polite"
     >
       <span className="loading-spinner" aria-hidden="true" />
-      <span>{label}</span>
+      <span>{text}</span>
     </span>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { authClient, googleAuthEnabled, safeReturnPath } from "@/lib/auth-client";
 import { authenticatedFetch, clearAuthToken } from "@/lib/auth-token";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 type FormMode = "login" | "register";
 type LoginOption = "marketplace" | "admin";
@@ -26,9 +27,9 @@ type SessionUser = {
   sellerStatus?: unknown;
 };
 
-function getErrorMessage(error: unknown): string {
+function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message;
-  return "We could not complete that request. Please try again.";
+  return fallback;
 }
 
 function getRoles(role: unknown): string[] {
@@ -84,6 +85,7 @@ function AuthShell({
   registerHref?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const isLogin = mode === "login";
 
   return (
@@ -92,7 +94,7 @@ function AuthShell({
       <div aria-hidden="true" className="pointer-events-none absolute -right-52 -bottom-44 h-[440px] w-[440px] rounded-full border border-gold/15" />
       <div className="relative z-10 grid w-full max-w-[1030px] overflow-hidden rounded-[2rem] border border-border-soft bg-base-100 shadow-[var(--sk-shadow)] lg:min-h-[620px] lg:grid-cols-[0.92fr_1.08fr]">
         <aside className="flex flex-col justify-between gap-10 bg-[linear-gradient(145deg,#073b31,#062f28)] p-8 text-cream sm:p-10 lg:p-14">
-          <Link aria-label="SellKoro home" className="inline-flex w-fit items-center gap-2.5 text-[1.35rem] font-black tracking-[-0.07em]" href="/">
+          <Link aria-label={t("auth.homeAria")} className="inline-flex w-fit items-center gap-2.5 text-[1.35rem] font-black tracking-[-0.07em]" href="/">
             <span className="grid h-[39px] w-[39px] place-items-center rounded-[13px] bg-gold text-forest-deep">
               <Leaf aria-hidden="true" size={21} />
             </span>
@@ -100,30 +102,30 @@ function AuthShell({
           </Link>
           <div className="max-w-[400px] lg:my-14">
             <p className="m-0 text-[0.67rem] font-extrabold tracking-[0.14em] text-[var(--sk-gold-light)] uppercase">
-              Good finds, good people
+              {t("auth.tagline")}
             </p>
             {isLogin ? (
               <>
                 <p className="mt-3.5 mb-0 text-[clamp(2.15rem,4vw,3.45rem)] leading-[1.06] font-black tracking-[-0.07em] text-[#fff9e9] text-balance">
-                  A second life for good things.
+                  {t("auth.loginTitle")}
                 </p>
                 <p className="mt-4 max-w-[350px] text-[0.84rem] leading-[1.75] text-cream/75">
-                  Buy thoughtfully, sell what you no longer need, and keep useful things in the community.
+                  {t("auth.loginDescription")}
                 </p>
               </>
             ) : (
               <>
                 <p className="mt-3.5 mb-0 text-[clamp(2.15rem,4vw,3.45rem)] leading-[1.06] font-black tracking-[-0.07em] text-[#fff9e9] text-balance">
-                  Make good things part of your story.
+                  {t("auth.registerTitle")}
                 </p>
                 <p className="mt-4 max-w-[350px] text-[0.84rem] leading-[1.75] text-cream/75">
-                  Create your SellKoro account to explore community listings and share something good.
+                  {t("auth.registerDescription")}
                 </p>
               </>
             )}
           </div>
           <span className="inline-flex items-center gap-2 text-[0.66rem] font-bold text-cream/70">
-            <span className="h-px w-[22px] bg-gold" /> A little more local. A little less waste.
+            <span className="h-px w-[22px] bg-gold" /> {t("auth.shellNote")}
           </span>
         </aside>
         <section
@@ -136,27 +138,27 @@ function AuthShell({
             </span>
             <div>
               <p className="m-0 text-[0.61rem] font-extrabold tracking-[0.12em] text-muted uppercase">
-                {isLogin ? "Your SellKoro" : "Join the community"}
+                {isLogin ? t("auth.loginHeading") : t("auth.registerHeading")}
               </p>
               <h1 id="auth-form-title" className="mt-0.5 mb-0 text-[clamp(1.65rem,2.6vw,2.1rem)] font-black tracking-[-0.06em] text-base-content">
-                {isLogin ? "Welcome Back" : "Create your account"}
+                {isLogin ? t("auth.loginFormTitle") : t("auth.registerFormTitle")}
               </h1>
             </div>
           </div>
           {isLogin ? (
             <p className="m-0 mb-6 text-[0.84rem] leading-[1.6] text-muted">
-              Find good things. Give them a second life.
+              {t("auth.loginPrompt")}
             </p>
           ) : null}
           {children}
           <p className="mt-5 mb-0 text-center text-[0.7rem] text-muted">
-            {isLogin ? "New to SellKoro?" : "Already have an account?"}{" "}
+            {isLogin ? t("auth.loginPromptSuffix") : t("auth.registerPromptSuffix")}{" "}
             <Link className="font-extrabold text-emerald hover:underline" href={isLogin ? registerHref : "/login"}>
-              {isLogin ? "Create an account" : "Log in"}
+              {isLogin ? t("auth.loginPromptLink") : t("auth.registerPromptLink")}
             </Link>
           </p>
           <Link className="mt-4 inline-flex items-center justify-center gap-1 text-[0.64rem] font-extrabold text-emerald hover:underline" href="/">
-            Back to SellKoro <ArrowRight aria-hidden="true" size={14} />
+            {t("auth.backToSellKoro")} <ArrowRight aria-hidden="true" size={14} />
           </Link>
         </section>
       </div>
@@ -219,6 +221,7 @@ function PasswordField({
   error?: string;
   minLength?: number;
 }) {
+  const { t } = useI18n();
   const errorId = `${id}-error`;
   return (
     <FieldWrapper error={error} id={id} label={label}>
@@ -237,7 +240,7 @@ function PasswordField({
           value={value}
         />
         <button
-          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-label={visible ? t("auth.hideField", { label: label.toLowerCase() }) : t("auth.showField", { label: label.toLowerCase() })}
           className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[0.6rem] text-muted transition hover:bg-base-100 hover:text-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
           onClick={onToggle}
           type="button"
@@ -258,8 +261,9 @@ function EmailField({
   onChange: (value: string) => void;
   error?: string;
 }) {
+  const { t } = useI18n();
   return (
-    <FieldWrapper error={error} id="auth-email" label="Email address">
+    <FieldWrapper error={error} id="auth-email" label={t("auth.emailAddress")}>
       <InputFrame error={error}>
         <Mail aria-hidden="true" className="shrink-0" size={17} />
         <input
@@ -283,12 +287,13 @@ function EmailField({
 function GoogleButton({
   busy,
   onClick,
-  label = "Continue with Google",
+  label,
 }: {
   busy: boolean;
   onClick: () => void;
   label?: string;
 }) {
+  const { t } = useI18n();
   return (
     <button
       aria-busy={busy}
@@ -298,17 +303,18 @@ function GoogleButton({
       type="button"
     >
       {busy ? <LoaderCircle aria-hidden="true" className="animate-spin text-emerald" size={17} /> : <GoogleIcon />}
-      {busy ? "Opening Google..." : label}
+      {busy ? t("auth.googleBusy") : (label || t("auth.googleContinue"))}
     </button>
   );
 }
 
 function AlternativeAuth({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="mt-5 grid justify-items-center gap-3.5">
       <div className="flex w-full items-center gap-2.5 text-[0.65rem] text-muted">
         <span className="h-px flex-1 bg-border-soft" />
-        <span>or</span>
+        <span>{t("auth.or")}</span>
         <span className="h-px flex-1 bg-border-soft" />
       </div>
       {children}
@@ -317,14 +323,16 @@ function AlternativeAuth({ children }: { children: ReactNode }) {
 }
 
 export function LoginForm() {
+  const { t } = useI18n();
   return (
-    <Suspense fallback={<main aria-live="polite" className="grid min-h-svh place-items-center bg-base-200 p-6"><div className="w-full max-w-[500px] rounded-[1.25rem] border border-border-soft bg-base-100 p-8 text-center text-sm text-muted">Loading secure sign in…</div></main>}>
+    <Suspense fallback={<main aria-live="polite" className="grid min-h-svh place-items-center bg-base-200 p-6"><div className="w-full max-w-[500px] rounded-[1.25rem] border border-border-soft bg-base-100 p-8 text-center text-sm text-muted">{t("auth.loadingSuspense")}</div></main>}>
       <LoginFormContent />
     </Suspense>
   );
 }
 
 function LoginFormContent() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawReturnTo = searchParams.get("returnTo");
@@ -373,7 +381,7 @@ function LoginFormContent() {
   function switchToAdminLogin() {
     setOption("admin");
     setOfficialId("");
-    setNotice("This account is an administrator. The form switched to Administrative Login; please enter your Official ID.");
+    setNotice(t("auth.adminNotice"));
     window.history.replaceState(null, "", loginUrl("admin"));
   }
 
@@ -392,7 +400,7 @@ function LoginFormContent() {
         await authClient.signOut();
         clearAuthToken();
         if (active) {
-          setError("This account does not have administrator access. No role was changed.");
+          setError(t("auth.adminAccessDenied"));
           window.history.replaceState(null, "", loginUrl("admin"));
         }
       })
@@ -400,7 +408,7 @@ function LoginFormContent() {
         await authClient.signOut();
         clearAuthToken();
         if (active) {
-          setError("Administrator access could not be verified. Please sign in again.");
+          setError(t("auth.adminAccessUnverified"));
           window.history.replaceState(null, "", loginUrl("admin"));
         }
       });
@@ -415,11 +423,11 @@ function LoginFormContent() {
     if (busy || googleBusy || completeAdminOAuth) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setError("Please enter your email address and password.");
+      setError(t("auth.passwordRequiredError"));
       return;
     }
     if (adminLogin && officialId.trim().length < 4) {
-      setError("Please enter your Official ID.");
+      setError(t("auth.officialIdRequiredError"));
       return;
     }
     setError("");
@@ -431,7 +439,7 @@ function LoginFormContent() {
         ...(adminLogin ? {} : { callbackURL: returnTo }),
       });
       if (result.error) {
-        setError(result.error.message || "Email or password was not accepted.");
+        setError(result.error.message || t("auth.loginRejected"));
         return;
       }
       clearAuthToken();
@@ -440,7 +448,7 @@ function LoginFormContent() {
       if (!sessionUser) {
         await authClient.signOut();
         clearAuthToken();
-        setError("Your session could not be verified. Please try again.");
+        setError(t("auth.sessionUnverified"));
         return;
       }
       if (!adminLogin && isAdministratorRole(sessionUser.role)) {
@@ -454,7 +462,7 @@ function LoginFormContent() {
         if (!isAdministratorRole(sessionUser.role)) {
           await authClient.signOut();
           clearAuthToken();
-          setError("This account does not have administrator access. No role was changed.");
+          setError(t("auth.adminAccessDenied"));
           return;
         }
         const verification = await authenticatedFetch("/api/auth/verify-official-id", {
@@ -466,7 +474,7 @@ function LoginFormContent() {
         if (!verification.ok) {
           await authClient.signOut();
           clearAuthToken();
-          setError(payload?.message || "Official ID could not be verified. Administrator access was not granted.");
+          setError(payload?.message || t("auth.adminAccessDenied"));
           return;
         }
       }
@@ -476,7 +484,7 @@ function LoginFormContent() {
       router.replace(destination);
       router.refresh();
     } catch (caught) {
-      setError(getErrorMessage(caught));
+      setError(getErrorMessage(caught, t("auth.requestError")));
     } finally {
       setBusy(false);
     }
@@ -492,9 +500,9 @@ function LoginFormContent() {
         provider: "google",
         callbackURL: returnTo,
       });
-      if (result.error) setError(result.error.message || "Google sign-in is unavailable.");
+      if (result.error) setError(result.error.message || t("auth.googleUnavailable"));
     } catch (caught) {
-      setError(getErrorMessage(caught));
+      setError(getErrorMessage(caught, t("auth.requestError")));
     } finally {
       setGoogleBusy(false);
     }
@@ -502,7 +510,7 @@ function LoginFormContent() {
 
   return (
     <AuthShell mode="login" registerHref={registerHref}>
-      <div aria-label="Choose login option" className="mb-5 grid gap-3 sm:grid-cols-2" role="group">
+      <div aria-label={t("auth.chooseOption")} className="mb-5 grid gap-3 sm:grid-cols-2" role="group">
         <button
           aria-pressed={!adminLogin}
           className={`flex items-center gap-3 rounded-[1rem] border p-3.5 text-left transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-wait disabled:opacity-65 ${
@@ -519,10 +527,10 @@ function LoginFormContent() {
           </span>
           <span className="grid min-w-0 gap-0.5">
             <span className={`text-[0.78rem] font-extrabold ${!adminLogin ? "text-base-content" : "text-muted"}`}>
-              Buyer / Seller
+              {t("auth.optionBuyer")}
             </span>
             <span className="text-[0.65rem] leading-[1.4] text-muted">
-              Shop, sell &amp; manage orders
+              {t("auth.optionBuyerDesc")}
             </span>
           </span>
         </button>
@@ -542,35 +550,35 @@ function LoginFormContent() {
           </span>
           <span className="grid min-w-0 gap-0.5">
             <span className={`text-[0.78rem] font-extrabold ${adminLogin ? "text-base-content" : "text-muted"}`}>
-              Administrative Login
+              {t("auth.optionAdmin")}
             </span>
             <span className="text-[0.65rem] leading-[1.4] text-muted">
-              Official ID verification
+              {t("auth.optionAdminDesc")}
             </span>
           </span>
         </button>
       </div>
       <p className="mb-4 mt-0 text-[0.68rem] leading-[1.55] text-muted">
         {adminLogin
-          ? "Sign in with your existing administrator account and Official ID. Access is verified on the server; this form cannot grant an admin role."
-          : "One secure sign-in for buyers and approved sellers. Your access is determined by your existing SellKoro account."}
+          ? t("auth.optionAdminHint")
+          : t("auth.optionMarketplaceHint")}
       </p>
       <form aria-busy={busy} className="grid gap-4" onSubmit={submit}>
         {error ? <p className="m-0 rounded-[0.75rem] border border-error/40 bg-error/10 px-3.5 py-3 text-[0.73rem] font-bold leading-[1.5] text-error" role="alert">{error}</p> : null}
-        {completeAdminOAuth ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">Verifying administrator access…</p> : null}
+        {completeAdminOAuth ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">{t("auth.adminAccessVerifying")}</p> : null}
         {notice ? <p className="m-0 rounded-[0.75rem] border border-gold/40 bg-gold/10 px-3.5 py-3 text-[0.73rem] font-bold text-gold" role="status">{notice}</p> : null}
         <EmailField onChange={setEmail} value={email} />
         <PasswordField
           autoComplete="current-password"
           id="auth-password"
-          label="Password"
+          label={t("auth.passwordLabel")}
           onChange={setPassword}
           onToggle={() => setPasswordVisible((value) => !value)}
           value={password}
           visible={passwordVisible}
         />
         {adminLogin ? (
-          <FieldWrapper id="auth-official-id" label="Official ID">
+          <FieldWrapper id="auth-official-id" label={t("auth.officialIdLabel")}>
             <InputFrame>
               <IdCard aria-hidden="true" className="shrink-0" size={17} />
               <input
@@ -581,14 +589,14 @@ function LoginFormContent() {
                 maxLength={64}
                 minLength={4}
                 onChange={(event) => setOfficialId(event.target.value)}
-                placeholder="Enter your official administrator ID"
+                placeholder={t("auth.officialIdPlaceholder")}
                 required
                 type="text"
                 value={officialId}
               />
             </InputFrame>
             <span className="text-[0.65rem] leading-[1.45] text-muted" id="auth-official-id-hint">
-              Required only for administrative access. Verified against your administrator record.
+              {t("auth.officialIdHint")}
             </span>
           </FieldWrapper>
         ) : null}
@@ -598,7 +606,7 @@ function LoginFormContent() {
           type="submit"
         >
           {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
-          {busy ? "Signing in..." : adminLogin ? "Log in as administrator" : "Log in"}
+          {busy ? t("auth.loginBusy") : adminLogin ? t("auth.loginAsAdmin") : t("auth.login")}
           {/* {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null} */}
         </button>
       </form>
@@ -609,7 +617,7 @@ function LoginFormContent() {
       ) : null}
       {!adminLogin && !googleAuthEnabled ? (
         <p className="mt-4 mb-0 text-center text-[0.66rem] leading-[1.5] text-muted">
-          Google sign-in is not enabled for this environment.
+          {t("auth.googleNotEnabled")}
         </p>
       ) : null}
     </AuthShell>
@@ -617,6 +625,7 @@ function LoginFormContent() {
 }
 
 export function RegistrationForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = safeReturnPath(searchParams.get("returnTo"));
@@ -637,15 +646,15 @@ export function RegistrationForm() {
     setSuccess("");
 
     if (name.trim().length < 2) {
-      setError("Please enter your full name.");
+      setError(t("auth.nameRequiredError"));
       return;
     }
     if (password.length < 8) {
-      setError("Your password must be at least 8 characters.");
+      setError(t("auth.passwordMinError"));
       return;
     }
     if (password !== confirmation) {
-      setError("The passwords do not match.");
+      setError(t("auth.passwordMismatchError"));
       return;
     }
 
@@ -658,15 +667,15 @@ export function RegistrationForm() {
         callbackURL: "/account?welcome=1",
       });
       if (result.error) {
-        setError(result.error.message || "We could not create your account.");
+        setError(result.error.message || t("auth.createAccountError"));
         return;
       }
       clearAuthToken();
-      setSuccess("Your buyer account is ready. Taking you to your account…");
+      setSuccess(t("auth.registerSuccess"));
       router.replace("/account?welcome=1");
       router.refresh();
     } catch (caught) {
-      setError(getErrorMessage(caught));
+      setError(getErrorMessage(caught, t("auth.requestError")));
     } finally {
       setBusy(false);
     }
@@ -683,9 +692,9 @@ export function RegistrationForm() {
         callbackURL: returnTo,
         newUserCallbackURL: "/account?welcome=1",
       });
-      if (result.error) setError(result.error.message || "Google registration is unavailable.");
+      if (result.error) setError(result.error.message || t("auth.googleRegistrationUnavailable"));
     } catch (caught) {
-      setError(getErrorMessage(caught));
+      setError(getErrorMessage(caught, t("auth.requestError")));
     } finally {
       setGoogleBusy(false);
     }
@@ -696,7 +705,7 @@ export function RegistrationForm() {
       <form aria-busy={busy} className="grid gap-4" onSubmit={submit}>
         {error ? <p className="m-0 rounded-[0.75rem] border border-error/40 bg-error/10 px-3.5 py-3 text-[0.73rem] font-bold leading-[1.5] text-error" role="alert">{error}</p> : null}
         {success ? <p className="m-0 rounded-[0.75rem] border border-emerald/30 bg-emerald/10 px-3.5 py-3 text-[0.73rem] font-bold text-emerald" role="status">{success}</p> : null}
-        <FieldWrapper id="auth-name" label="Full name">
+        <FieldWrapper id="auth-name" label={t("auth.fullNameLabel")}>
           <InputFrame>
             <UserRound aria-hidden="true" className="shrink-0" size={17} />
             <input
@@ -706,7 +715,7 @@ export function RegistrationForm() {
               maxLength={120}
               minLength={2}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Your name"
+              placeholder={t("auth.namePlaceholder")}
               required
               value={name}
             />
@@ -716,7 +725,7 @@ export function RegistrationForm() {
         <PasswordField
           autoComplete="new-password"
           id="auth-password"
-          label="Password"
+          label={t("auth.passwordLabel")}
           minLength={8}
           onChange={setPassword}
           onToggle={() => setPasswordVisible((value) => !value)}
@@ -725,9 +734,9 @@ export function RegistrationForm() {
         />
         <PasswordField
           autoComplete="new-password"
-          error={confirmation && confirmation !== password ? "The passwords do not match." : undefined}
+          error={confirmation && confirmation !== password ? t("auth.passwordMismatchError") : undefined}
           id="auth-confirm-password"
-          label="Confirm password"
+          label={t("auth.confirmPasswordLabel")}
           minLength={8}
           onChange={setConfirmation}
           onToggle={() => setPasswordVisible((value) => !value)}
@@ -735,7 +744,7 @@ export function RegistrationForm() {
           visible={passwordVisible}
         />
         <p className="m-0 rounded-r-[0.6rem] border-l-[3px] border-gold bg-base-200 px-3.5 py-3 text-[0.66rem] leading-[1.55] text-muted">
-          New accounts start with buyer access. Seller access requires a separate application and admin approval; registration cannot select or grant a role.
+          {t("auth.accountAccessNote")}
         </p>
         <button
           className="inline-flex min-h-[49px] items-center justify-center gap-2 rounded-[0.85rem] border border-emerald bg-emerald px-4 text-[0.78rem] font-extrabold text-base-100 transition hover:-translate-y-px hover:bg-emerald-light hover:shadow-[0_8px_18px_rgb(7_59_49/18%)] disabled:cursor-wait disabled:opacity-65"
@@ -743,7 +752,7 @@ export function RegistrationForm() {
           type="submit"
         >
           {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" size={18} /> : null}
-          {busy ? "Creating account..." : "Create account"}
+          {busy ? t("auth.createAccountBusy") : t("auth.createAccount")}
           {/* {!busy ? <ArrowRight aria-hidden="true" size={17} /> : null} */}
         </button>
       </form>
@@ -752,7 +761,7 @@ export function RegistrationForm() {
           <GoogleButton busy={googleBusy || busy} onClick={() => void registerWithGoogle()} />
         </AlternativeAuth>
       ) : (
-        <p className="mt-4 mb-0 text-center text-[0.66rem] leading-[1.5] text-muted">Google sign-in is not enabled for this environment.</p>
+        <p className="mt-4 mb-0 text-center text-[0.66rem] leading-[1.5] text-muted">{t("auth.googleNotEnabled")}</p>
       )}
     </AuthShell>
   );

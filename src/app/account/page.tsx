@@ -10,9 +10,11 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Container } from "@/components/ui/container";
 import { useAuth } from "@/hooks/use-auth";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 function AccountContent() {
   const router = useRouter();
+  const { t } = useI18n();
   const { user, roles, sellerStatus, signOut } = useAuth();
 
   async function handleSignOut() {
@@ -21,31 +23,42 @@ function AccountContent() {
     router.refresh();
   }
 
+  const roleLabel = (role: string) => {
+    const key = role === "admin" ? "account.roleAdmin" : role === "seller" ? "account.roleSeller" : role === "buyer" ? "account.roleBuyer" : role === "user" ? "account.roleUser" : null;
+    return key ? t(key) : role;
+  };
+  const sellerStatusLabel = () => {
+    if (sellerStatus === "pending") return t("account.statusPending");
+    if (sellerStatus === "approved") return t("account.statusApproved");
+    if (sellerStatus === "rejected") return t("account.statusRejected");
+    return t("account.statusNotApplied");
+  };
+
   return (
     <>
       <Header />
       <main className="account-page">
         <Container>
           <div className="account-card">
-            <p className="eyebrow">Your SellKoro</p>
-            <h1>Welcome, {user?.name || "neighbor"}.</h1>
-            <p className="account-intro">You&apos;re signed in to your SellKoro account.</p>
+            <p className="eyebrow">{t("account.eyebrow")}</p>
+            <h1>{t("account.welcome", { name: user?.name || t("account.neighbor") })}</h1>
+            <p className="account-intro">{t("account.signedIn")}</p>
             <ProfilePicturePanel />
             <EditProfileForm />
             <dl className="account-details">
-              <div><dt>Email</dt><dd>{user?.email}</dd></div>
-              <div><dt>Account access</dt><dd>{roles.length ? roles.join(", ") : "user"}</dd></div>
-              <div><dt>Seller application</dt><dd>{sellerStatus.replace("_", " ")}</dd></div>
+              <div><dt>{t("account.email")}</dt><dd>{user?.email}</dd></div>
+              <div><dt>{t("account.access")}</dt><dd>{roles.length ? roles.map(roleLabel).join(", ") : t("account.roleUser")}</dd></div>
+              <div><dt>{t("account.sellerApplication")}</dt><dd>{sellerStatusLabel()}</dd></div>
             </dl>
             <p className="account-role-note">
               <ShieldCheck aria-hidden="true" size={17} />
-              Seller tools require a separate application and administrator approval.
+              {t("account.sellerNote")}
             </p>
             <div className="account-actions">
-              <Link className="account-primary" href="/products">Explore products <ArrowRight aria-hidden="true" size={16} /></Link>
-              <button className="account-signout" onClick={handleSignOut} type="button"><LogOut aria-hidden="true" size={16} /> Log out</button>
+              <Link className="account-primary" href="/products">{t("account.exploreProducts")} <ArrowRight aria-hidden="true" size={16} /></Link>
+              <button className="account-signout" onClick={handleSignOut} type="button"><LogOut aria-hidden="true" size={16} /> {t("account.logOut")}</button>
             </div>
-            <div className="account-session-note"><BadgeCheck aria-hidden="true" size={15} /> Your sign-in is managed securely by SellKoro.</div>
+            <div className="account-session-note"><BadgeCheck aria-hidden="true" size={15} /> {t("account.signInManaged")}</div>
           </div>
         </Container>
       </main>

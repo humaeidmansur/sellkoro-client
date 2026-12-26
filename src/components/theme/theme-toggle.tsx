@@ -2,17 +2,19 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { theme, toggleTheme } = useTheme();
-  const nextTheme = theme === "light" ? "dark" : "light";
+  const { t } = useI18n();
+  const label = theme === "light" ? t("theme.dark") : t("theme.light");
 
   return (
     <button
-      aria-label={`Switch to ${nextTheme} mode`}
+      aria-label={label}
       className={`theme-toggle${compact ? " theme-toggle-compact" : ""}`}
       onClick={toggleTheme}
-      title={`Switch to ${nextTheme} mode`}
+      title={label}
       type="button"
     >
       {theme === "light" ? (
@@ -20,7 +22,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       ) : (
         <Sun aria-hidden="true" size={compact ? 17 : 16} />
       )}
-      {!compact ? <span>{theme === "light" ? "Dark" : "Light"}</span> : null}
+      {!compact ? <span>{label}</span> : null}
     </button>
   );
 }

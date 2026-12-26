@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 interface ErrorStateProps {
   title?: string;
@@ -8,16 +11,18 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = "Something went wrong",
+  title,
   message,
   action,
 }: ErrorStateProps) {
+  const { t } = useI18n();
+  const heading = title ?? t("ui.somethingWrong");
   return (
-    <section className="ui-error-state" aria-label={title} role="alert">
+    <section className="ui-error-state" aria-label={heading} role="alert">
       <span className="ui-error-icon">
         <CircleAlert aria-hidden="true" size={22} />
       </span>
-      <h2>{title}</h2>
+      <h2>{heading}</h2>
       <p>{message}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </section>

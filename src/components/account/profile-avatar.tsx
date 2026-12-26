@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import { safeImageUrl } from "@/lib/api";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 interface ProfileAvatarProps {
   name?: string | null;
@@ -25,10 +28,11 @@ export function ProfileAvatar({
   image,
   size = "small",
 }: ProfileAvatarProps) {
+  const { t } = useI18n();
   const source = image?.startsWith("blob:")
     ? image
     : safeImageUrl(image);
-  const label = name?.trim() || email?.trim() || "SellKoro account";
+  const label = name?.trim() || email?.trim() || t("account.avatarLabel");
 
   return (
     <span

@@ -12,6 +12,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMarketplaceProducts, getPublicCategories, type MarketplaceProductOptions } from "@/lib/api";
 import type { PublicCategoriesResponse, PublicProductsResponse } from "@/types/api";
+import { getCategoryLabel } from "@/i18n/translations";
+import { useI18n } from "@/i18n/LanguageProvider";
 
 type SortChoice = "newest" | "oldest" | "price-asc" | "price-desc";
 
@@ -34,8 +36,9 @@ function sortOptions(value: string | null): Pick<MarketplaceProductOptions, "sor
 }
 
 function ProductGridSkeleton() {
+  const { t } = useI18n();
   return (
-    <div aria-label="Loading products" className="product-grid marketplace-product-grid" role="status">
+    <div aria-label={t("productsPage.loadingAria")} className="product-grid marketplace-product-grid" role="status">
       {Array.from({ length: 8 }, (_, index) => (
         <div aria-hidden="true" className="product-card-skeleton" key={index}>
           <Skeleton className="product-card-skeleton-media" height="100%" />
@@ -48,6 +51,7 @@ function ProductGridSkeleton() {
 }
 
 function MarketplaceContent() {
+  const { t, language } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -89,11 +93,11 @@ function MarketplaceContent() {
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setCategoriesError(error instanceof Error ? error.message : "Could not load categories.");
+          setCategoriesError(error instanceof Error ? error.message : t("productsPage.categoriesError"));
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,18 +125,23 @@ function MarketplaceContent() {
         if (!controller.signal.aborted) {
           setProductError({
             key: requestKey,
-            message: error instanceof Error ? error.message : "Could not load products.",
+            message: error instanceof Error ? error.message : t("productsPage.productsError"),
           });
         }
       })
       ;
     return () => controller.abort();
-  }, [search, category, minPrice, maxPrice, sorting.sortBy, sorting.order, sorting.choice, page, retryCount]);
+  }, [search, category, minPrice, maxPrice, sorting.sortBy, sorting.order, sorting.choice, page, retryCount, t]);
 
   const currentProductsKey = `${search}|${category}|${minPrice}|${maxPrice}|${sorting.choice}|${page}|${retryCount}`;
   const productsLoading = productsKey !== currentProductsKey && productError?.key !== currentProductsKey;
   const activeProductError = productError?.key === currentProductsKey ? productError.message : null;
-  const categoryLabel = categories.find((item) => item.slug === category || item.id === category || item._id === category)?.name;
+  const selectedCategory = categories.find((item) => item.slug === category || item.id === category || item._id === category);
+  const categoryLabel = selectedCategory
+    ? getCategoryLabel(language, selectedCategory.slug || selectedCategory.name, selectedCategory.name)
+    : category
+      ? getCategoryLabel(language, category, category)
+      : undefined;
   const activeCount = [search, category, minPrice, maxPrice].filter(Boolean).length;
 
   function applySearch(event: React.FormEvent<HTMLFormElement>) {
@@ -147,11 +156,11 @@ function MarketplaceContent() {
     const max = String(formData.get("maxPrice") ?? "").trim();
     const validPrice = (value: string) => value === "" || (/^(?:\d+)(?:\.\d{1,2})?$/.test(value) && Number.isFinite(Number(value)) && Number(value) <= 1_000_000_000_000);
     if (!validPrice(min) || !validPrice(max)) {
-      setPriceError("Enter a non-negative price with no more than two decimal places.");
+      setPriceError(t("productsPage.invalidPrice"));
       return;
     }
     if (min && max && Number(min) > Number(max)) {
-      setPriceError("Maximum price must be greater than or equal to minimum price.");
+      setPriceError(t("productsPage.maxPriceError"));
       return;
     }
     setPriceError("");
@@ -172,46 +181,46 @@ function MarketplaceContent() {
       <main className="marketplace-page">
         <section className="marketplace-intro">
           <Container>
-            <p className="eyebrow">Good finds, all in one place</p>
-            <h1>Explore Products</h1>
-            <p>Discover approved listings from the SellKoro community.</p>
+            <p className="eyebrow">{t("productsPage.eyebrow")}</p>
+            <h1>{t("productsPage.title")}</h1>
+            <p>{t("productsPage.description")}</p>
             <form className="marketplace-search" onSubmit={applySearch} role="search">
               <Search aria-hidden="true" size={19} />
-              <label className="sr-only" htmlFor="marketplace-search">Search products</label>
+              <label className="sr-only" htmlFor="marketplace-search">{t("productsPage.searchLabel")}</label>
               <input
                 autoComplete="off"
                 id="marketplace-search"
                 maxLength={120}
-                placeholder="Search products and descriptions"
+                placeholder={t("productsPage.searchPlaceholder")}
                 type="search"
                 defaultValue={search}
                 key={search}
                 ref={searchInput}
               />
               {search ? (
-                <button aria-label="Clear search" className="marketplace-clear-search" onClick={() => {
+                <button aria-label={t("productsPage.clearSearch")} className="marketplace-clear-search" onClick={() => {
                   if (searchInput.current) searchInput.current.value = "";
                   updateUrl({ search: null, page: null });
                 }} type="button">
                   <X aria-hidden="true" size={16} />
                 </button>
               ) : null}
-              <button className="marketplace-search-submit" type="submit">Search</button>
+              <button className="marketplace-search-submit" type="submit">{t("productsPage.searchButton")}</button>
             </form>
           </Container>
         </section>
 
         <Container className="marketplace-layout">
-          <aside aria-label="Product filters" className={`marketplace-sidebar${filtersOpen ? " is-open" : ""}`}>
+          <aside aria-label={t("productsPage.filtersAria")} className={`marketplace-sidebar${filtersOpen ? " is-open" : ""}`}>
             <div className="marketplace-filter-heading">
-              <h2><SlidersHorizontal aria-hidden="true" size={17} /> Filters</h2>
-              <button aria-label="Close filters" className="marketplace-close-filters" onClick={() => setFiltersOpen(false)} type="button">
+              <h2><SlidersHorizontal aria-hidden="true" size={17} /> {t("productsPage.filtersTitle")}</h2>
+              <button aria-label={t("productsPage.closeFilters")} className="marketplace-close-filters" onClick={() => setFiltersOpen(false)} type="button">
                 <X aria-hidden="true" size={19} />
               </button>
             </div>
 
             <section aria-labelledby="marketplace-categories-heading" className="marketplace-filter-group">
-              <h3 id="marketplace-categories-heading">Categories</h3>
+              <h3 id="marketplace-categories-heading">{t("productsPage.categoriesTitle")}</h3>
               {categoriesError ? (
                 <p className="marketplace-filter-error" role="status">{categoriesError}</p>
               ) : (
@@ -222,9 +231,11 @@ function MarketplaceContent() {
                     onClick={() => updateUrl({ category: null, page: null })}
                     type="button"
                   >
-                    All categories
+                    {t("productsPage.allCategories")}
                   </button>
-                  {categories.map((item) => (
+                  {categories.map((item) => {
+                    const label = getCategoryLabel(language, item.slug || item.name, item.name);
+                    return (
                     <button
                       aria-pressed={category === item.slug}
                       className={category === item.slug ? "is-selected" : ""}
@@ -232,18 +243,19 @@ function MarketplaceContent() {
                       onClick={() => updateUrl({ category: item.slug, page: null })}
                       type="button"
                     >
-                      {item.name}
+                      {label}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
 
               <form className="marketplace-filter-group marketplace-price-form" key={`${minPrice}|${maxPrice}`} onSubmit={applyPriceFilters}>
-              <h3>Price range</h3>
+              <h3>{t("productsPage.priceRange")}</h3>
               <div className="marketplace-price-fields">
                 <label>
-                  <span>Minimum</span>
+                  <span>{t("productsPage.minimum")}</span>
                   <input
                     defaultValue={minPrice}
                     inputMode="decimal"
@@ -258,7 +270,7 @@ function MarketplaceContent() {
                   />
                 </label>
                 <label>
-                  <span>Maximum</span>
+                  <span>{t("productsPage.maximum")}</span>
                   <input
                     defaultValue={maxPrice}
                     inputMode="decimal"
@@ -267,56 +279,56 @@ function MarketplaceContent() {
                     name="maxPrice"
                     onChange={() => setPriceError("")}
                     pattern="\\d+(\\.\\d{1,2})?"
-                    placeholder="Any"
+                    placeholder={t("productsPage.any")}
                     step="0.01"
                     type="number"
                   />
                 </label>
               </div>
               {priceError ? <p className="marketplace-filter-error" role="alert">{priceError}</p> : null}
-              <button className="marketplace-apply-price" type="submit">Apply price</button>
+              <button className="marketplace-apply-price" type="submit">{t("productsPage.applyPrice")}</button>
             </form>
 
             {activeCount ? (
               <button className="marketplace-clear-filters" onClick={clearFilters} type="button">
-                <RotateCcw aria-hidden="true" size={14} /> Clear all filters
+                <RotateCcw aria-hidden="true" size={14} /> {t("productsPage.clearAllFilters")}
               </button>
             ) : null}
           </aside>
 
           {filtersOpen ? (
-            <button aria-label="Close filters" className="marketplace-backdrop" onClick={() => setFiltersOpen(false)} type="button" />
+            <button aria-label={t("productsPage.closeFilters")} className="marketplace-backdrop" onClick={() => setFiltersOpen(false)} type="button" />
           ) : null}
 
-          <section aria-label="Product results" className="marketplace-results">
+          <section aria-label={t("productsPage.resultsAria")} className="marketplace-results">
             <div className="marketplace-results-toolbar">
               <div>
                 <p className="marketplace-results-count" aria-live="polite">
-                  {productsLoading ? "Finding good things..." : `${products?.pagination.totalItems ?? 0} ${products?.pagination.totalItems === 1 ? "product" : "products"}`}
+                  {productsLoading ? t("productsPage.finding") : t(products?.pagination.totalItems === 1 ? "productsPage.productOne" : "productsPage.productMany", { count: products?.pagination.totalItems ?? 0 })}
                 </p>
                 {categoryLabel || search ? (
                   <div className="marketplace-active-filters">
-                    {search ? <span>Search: “{search}”</span> : null}
+                    {search ? <span>{t("productsPage.searchActive", { search })}</span> : null}
                     {categoryLabel ? <span>{categoryLabel}</span> : null}
-                    {minPrice || maxPrice ? <span>Price: {minPrice || "0"} – {maxPrice || "Any"}</span> : null}
+                    {minPrice || maxPrice ? <span>{t("productsPage.priceActive", { min: minPrice || "0", max: maxPrice || t("productsPage.any") })}</span> : null}
                   </div>
                 ) : null}
               </div>
               <div className="marketplace-toolbar-actions">
                 <button className="marketplace-mobile-filter-toggle" onClick={() => setFiltersOpen(true)} type="button">
-                  <Filter aria-hidden="true" size={16} /> Filters{activeCount ? ` (${activeCount})` : ""}
+                  <Filter aria-hidden="true" size={16} /> {t("productsPage.filtersTitle")}{activeCount ? ` (${activeCount})` : ""}
                 </button>
                 <label className="marketplace-sort">
-                  <span>Sort by</span>
+                  <span>{t("productsPage.sortBy")}</span>
                   <select
-                    aria-label="Sort products"
+                    aria-label={t("productsPage.sortAria")}
                     onChange={(event) => updateUrl({ sort: event.target.value === "newest" ? null : event.target.value, page: null })}
                     value={selectedSort}
                   >
-                    <option value="newest">Newest first</option>
-                    <option value="oldest">Oldest first</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
+                    <option value="newest">{t("productsPage.sortNewest")}</option>
+                    <option value="oldest">{t("productsPage.sortOldest")}</option>
+                    <option value="price-asc">{t("productsPage.sortPriceAsc")}</option>
+                    <option value="price-desc">{t("productsPage.sortPriceDesc")}</option>
                   </select>
                 </label>
               </div>
@@ -325,17 +337,17 @@ function MarketplaceContent() {
             {productsLoading ? <ProductGridSkeleton /> : null}
             {!productsLoading && activeProductError ? (
               <ErrorState
-                action={<button className="marketplace-retry" onClick={() => setRetryCount((count) => count + 1)} type="button">Retry</button>}
+                action={<button className="marketplace-retry" onClick={() => setRetryCount((count) => count + 1)} type="button">{t("productsPage.retry")}</button>}
                 message={activeProductError}
-                title="Products are unavailable right now"
+                title={t("productsPage.unavailableTitle")}
               />
             ) : null}
             {!productsLoading && !productError && products?.data.length === 0 ? (
               <EmptyState
-                action={activeCount ? <button className="marketplace-retry" onClick={clearFilters} type="button">Clear filters</button> : undefined}
-                description={activeCount ? "Try a different search or remove some filters to see more listings." : "Approved products will appear here when the community has listings available."}
+                action={activeCount ? <button className="marketplace-retry" onClick={clearFilters} type="button">{t("productsPage.clearFilters")}</button> : undefined}
+                description={activeCount ? t("productsPage.emptyFilteredDescription") : t("productsPage.emptyDescription")}
                 icon={<Search aria-hidden="true" size={22} />}
-                title={activeCount ? "No products match your filters" : "No products available yet"}
+                title={activeCount ? t("productsPage.emptyFilteredTitle") : t("productsPage.emptyTitle")}
               />
             ) : null}
             {!productsLoading && !productError && products && products.data.length > 0 ? (
@@ -346,23 +358,23 @@ function MarketplaceContent() {
                   ))}
                 </div>
                 {products.pagination.totalPages > 1 ? (
-                  <nav aria-label="Product pages" className="marketplace-pagination">
+                  <nav aria-label={t("productsPage.paginationAria")} className="marketplace-pagination">
                     <button
                       disabled={page <= 1}
                       onClick={() => updateUrl({ page: String(page - 1) })}
                       type="button"
                     >
-                      <ChevronLeft aria-hidden="true" size={17} /> Previous
+                      <ChevronLeft aria-hidden="true" size={17} /> {t("productsPage.previous")}
                     </button>
                     <span aria-live="polite">
-                      Page {products.pagination.page} of {products.pagination.totalPages}
+                      {t("productsPage.pageOf", { page: products.pagination.page, total: products.pagination.totalPages })}
                     </span>
                     <button
                       disabled={page >= products.pagination.totalPages}
                       onClick={() => updateUrl({ page: String(page + 1) })}
                       type="button"
                     >
-                      Next <ChevronRight aria-hidden="true" size={17} />
+                      {t("productsPage.next")} <ChevronRight aria-hidden="true" size={17} />
                     </button>
                   </nav>
                 ) : null}

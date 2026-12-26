@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { Hind_Siliguri, Manrope } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/constants/site";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import "./globals.css";
 
 const manrope = Manrope({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-manrope",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-hind-siliguri",
 });
 
 export const metadata: Metadata = {
@@ -54,8 +62,12 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
-      <body className={`${manrope.variable} antialiased`}>
-        <ThemeProvider>{children}</ThemeProvider>
+      <body
+        className={`${manrope.variable} ${hindSiliguri.variable} antialiased`}
+      >
+        <ThemeProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
